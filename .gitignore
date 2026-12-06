@@ -1,0 +1,32 @@
+# PlatformIO / build outputs
+.pio/
+build/
+build_cli/
+*.elf
+*.map
+*.bin
+*.hex
+*.uf2
+*.d
+*.o
+*.a
+compile_commands.json
+
+# Archives
+*.zip
+*.7z
+*.tar
+*.tar.gz
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.cache/
+
+# Secrets / vault dumps
+db.bin
+*.secret
+secrets.h

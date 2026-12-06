@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" font-family="'Inter', 'SF Pro Display', 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif">
+  <defs>
+    <clipPath id="barClip">
+      <rect x="103" y="118" width="32" height="14"/>
+    </clipPath>
+  </defs>
+
+  <!-- ================= SCREEN 1 — LOCK (CLEAN LOGO ONLY) ================= -->
+  <g transform="translate(30,24)">
+    <rect width="206" height="260" rx="34" fill="#000000" stroke="#22262C" stroke-width="1.5"/>
+
+    <!-- Subtle top status -->
+    <text x="182" y="27" fill="#52525B" font-size="8.5" font-weight="600" text-anchor="end" letter-spacing="0.8">USB</text>
+
+    <!-- Clean main logo ONLY — dead center, zero glow, zero extra text -->
+    <path d="M 103.5 115.5 A 32 32 0 1 0 103.5 134.5" fill="none" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="butt"/>
+    <path d="M 44 118 L 56 118 A 18 18 0 0 0 56 132 L 44 132 Z" fill="#10B981"/>
+    <rect x="103" y="118" width="32" height="14" fill="#10B981"/>
+    <g clip-path="url(#barClip)" stroke="#000000" stroke-width="1.6">
+      <line x1="95.5" y1="117" x2="109.5" y2="133"/>
+      <line x1="101" y1="117" x2="115" y2="133"/>
+      <line x1="106.5" y1="117" x2="120.5" y2="133"/>
+      <line x1="112" y1="117" x2="126" y2="133"/>
+    </g>
+    <text x="139" y="131" fill="#FFFFFF" font-size="16" font-weight="900" font-family="'Impact', 'Arial Narrow', 'Inter', sans-serif" letter-spacing="0.4">TYPE</text>
+
+    <!-- Minimal bottom hint -->
+    <text x="103" y="236" fill="#52525B" font-size="9.5" text-anchor="middle" letter-spacing="0.6">tap to unlock</text>
+  </g>
+  <text x="133" y="310" fill="#71717A" font-size="11.5" text-anchor="middle" font-weight="500">Lock</text>
+
+  <!-- ================= SCREEN 2 — HOME / VAULT (MINIMAL MONOCHROME) ================= -->
+  <g transform="translate(277,24)">
+    <rect width="206" height="260" rx="34" fill="#000000" stroke="#22262C" stroke-width="1.5"/>
+
+    <!-- Minimal header -->
+    <text x="20" y="34" fill="#FFFFFF" font-size="15" font-weight="700" letter-spacing="-0.2">Vault</text>
+    <text x="186" y="33" fill="#52525B" font-size="9.5" font-weight="600" text-anchor="end">24 entries</text>
+    <line x1="18" y1="48" x2="188" y2="48" stroke="#181B20" stroke-width="1"/>
+
+    <!-- 2x2 Minimal Monochrome Cards (no neon rainbow borders) -->
+    <!-- Card 1: Passwords -->
+    <g transform="translate(18,62)">
+      <rect width="81" height="82" rx="14" fill="#0E1013" stroke="#1E2228" stroke-width="1"/>
+      <!-- Clean minimal lock icon -->
+      <rect x="33" y="31" width="15" height="12" rx="2.5" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>
+      <path d="M36.5 31 v-3.5 a4 4 0 0 1 8 0 v3.5" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>
+      <text x="40.5" y="68" fill="#E4E4E7" font-size="10.5" text-anchor="middle" font-weight="500">Passwords</text>
+    </g>
+
+    <!-- Card 2: Generate -->
+    <g transform="translate(107,62)">
+      <rect width="81" height="82" rx="14" fill="#0E1013" stroke="#1E2228" stroke-width="1"/>
+      <!-- Clean minimal key icon -->
+      <circle cx="34" cy="35" r="4.8" fill="none" stroke="#FFFFFF" stroke-width="1.8"/>
+      <path d="M39 35 h11 M46 35 v3.8 M50 35 v2.8" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+      <text x="40.5" y="68" fill="#E4E4E7" font-size="10.5" text-anchor="middle" font-weight="500">Generate</text>
+    </g>
+
+    <!-- Card 3: Add -->
+    <g transform="translate(18,152)">
+      <rect width="81" height="82" rx="14" fill="#0E1013" stroke="#1E2228" stroke-width="1"/>
+      <!-- Clean minimal plus icon -->
+      <line x1="33" y1="35" x2="48" y2="35" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+      <line x1="40.5" y1="27.5" x2="40.5" y2="42.5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+      <text x="40.5" y="68" fill="#E4E4E7" font-size="10.5" text-anchor="middle" font-weight="500">Add Entry</text>
+    </g>
+
+    <!-- Card 4: Settings -->
+    <g transform="translate(107,152)">
+      <rect width="81" height="82" rx="14" fill="#0E1013" stroke="#1E2228" stroke-width="1"/>
+      <!-- Clean minimal sliders icon -->
+      <line x1="32" y1="30" x2="49" y2="30" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="37" cy="30" r="2.2" fill="#0E1013" stroke="#FFFFFF" stroke-width="1.6"/>
+      <line x1="32" y1="39" x2="49" y2="39" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="44" cy="39" r="2.2" fill="#0E1013" stroke="#FFFFFF" stroke-width="1.6"/>
+      <text x="40.5" y="68" fill="#E4E4E7" font-size="10.5" text-anchor="middle" font-weight="500">Settings</text>
+    </g>
+  </g>
+  <text x="380" y="310" fill="#71717A" font-size="11.5" text-anchor="middle" font-weight="500">Vault</text>
+
+  <!-- ================= SCREEN 3 — DETAIL (CALM & FUNCTIONAL) ================= -->
+  <g transform="translate(524,24)">
+    <rect width="206" height="260" rx="34" fill="#000000" stroke="#22262C" stroke-width="1.5"/>
+
+    <!-- Minimal nav bar -->
+    <path d="M26 26 l-5 5 l5 5" fill="none" stroke="#A1A1AA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="38" y="35" fill="#FFFFFF" font-size="14" font-weight="700">GitHub</text>
+    <circle cx="163" cy="31" r="2.8" fill="#10B981"/>
+    <text x="186" y="34" fill="#71717A" font-size="8.5" font-weight="600" text-anchor="end">USB</text>
+    <line x1="18" y1="48" x2="188" y2="48" stroke="#181B20" stroke-width="1"/>
+
+    <!-- Field 1: Username -->
+    <g transform="translate(18,62)">
+      <rect width="170" height="44" rx="10" fill="#0E1013" stroke="#1E2228" stroke-width="1"/>
+      <text x="12" y="16" fill="#52525B" font-size="7.5" font-weight="700" letter-spacing="0.6">USERNAME</text>
+      <text x="12" y="33" fill="#F4F4F5" font-size="11" font-weight="500">dev@github.com</text>
+      <text x="158" y="25" fill="#71717A" font-size="8" font-weight="600" text-anchor="end">TYPE</text>
+    </g>
+
+    <!-- Field 2: Password -->
+    <g transform="translate(18,114)">
+      <rect width="170" height="44" rx="10" fill="#0E1013" stroke="#1E2228" stroke-width="1"/>
+      <text x="12" y="16" fill="#52525B" font-size="7.5" font-weight="700" letter-spacing="0.6">PASSWORD</text>
+      <text x="12" y="34" fill="#F4F4F5" font-size="13" letter-spacing="1.5">••••••••••</text>
+      <text x="158" y="25" fill="#71717A" font-size="8" font-weight="600" text-anchor="end">SHOW</text>
+    </g>
+
+    <!-- Single restrained emerald primary button -->
+    <g transform="translate(18,170)">
+      <rect width="170" height="36" rx="10" fill="#10B981"/>
+      <text x="85" y="22" fill="#000000" font-size="11.5" font-weight="700" text-anchor="middle" letter-spacing="0.3">Auto-Login</text>
+    </g>
+
+    <!-- Quiet secondary actions (no bright red boxes) -->
+    <text x="64" y="232" fill="#71717A" font-size="10" font-weight="500" text-anchor="middle">Edit</text>
+    <line x1="103" y1="222" x2="103" y2="234" stroke="#22262C" stroke-width="1"/>
+    <text x="142" y="232" fill="#71717A" font-size="10" font-weight="500" text-anchor="middle">Delete</text>
+  </g>
+  <text x="627" y="310" fill="#71717A" font-size="11.5" text-anchor="middle" font-weight="500">Detail</text>
+
+  <!-- Minimal bottom caption -->
+  <text x="380" y="342" fill="#52525B" font-size="10" text-anchor="middle" letter-spacing="0.3">368 × 448 AMOLED · AES-256 · USB-C &amp; BLE HID</text>
+</svg>
