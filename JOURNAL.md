@@ -28,7 +28,7 @@ Added a small `main.cpp` (Serial info + WS2812 heartbeat) and `pio run` builds f
 
 **Total time spent: 3.4h**
 
-# December 6, 2026: Display driver, touch & PIN screen
+# December 9, 2026: Display driver, touch & PIN screen
 
 Today I added the display driver, touch state machine, and the first two screens (`Lock` and `PIN`) so the UI flow is ready when parts get here.
 
