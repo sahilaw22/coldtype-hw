@@ -15,12 +15,23 @@
   <img src="https://img.shields.io/badge/Language-C%2B%2B-00599C?logo=cplusplus&logoColor=white" alt="C++" />
 </p>
 
-> **ColdType** is an offline, AES-256 hardware password manager for the Makerfabs MaTouch ESP32-S3 1.8" AMOLED board. Pick an entry on the screen and it types your credentials over **USB-C HID** or **Bluetooth LE HID** without host software, browser extensions, or a cloud account. *(WIP: firmware builds cleanly; waiting on hardware to test on-board.)*
+> **ColdType** is an offline, AES-256 hardware password manager for the Makerfabs MaTouch ESP32-S3 1.8" AMOLED board. Pick an entry on the screen and it types your credentials over **USB-C HID** or **Bluetooth LE HID** without host software, browser extensions, or a cloud account. *(WIP: display driver, FT3168 touch state machine, and Lock/PIN screens build cleanly; waiting on hardware to test on-board.)*
 
 <p align="center">
-  <img src="docs/svg/showcase.svg" alt="ColdType on-device UI preview — Lock, Vault, and Detail screens" width="100%" />
-  <br /><sub><i>On-device UI concept · 368 × 448 AMOLED · AES-256 · USB-C &amp; BLE HID</i></sub>
+  <img src="docs/svg/showcase.svg" alt="ColdType on-device UI preview: Lock, Vault, and Detail screens" width="100%" />
+  <br /><sub><i>Mockups of the Lock, Vault, and Detail screens on the 368 × 448 AMOLED</i></sub>
 </p>
+
+---
+
+## Screen flow
+
+```mermaid
+flowchart LR
+    L["Lock<br/>Tap anywhere"] <--> P["PIN Entry<br/>4-digit keypad"]
+    P --> W["NVS Lockout<br/>30s to 5m backoff"]
+    P --> H["Vault (WIP)<br/>Unlocked"]
+```
 
 ---
 
@@ -32,3 +43,35 @@
 | **Display** | 1.8" SH8601 AMOLED (`368 × 448` over QSPI) |
 | **Touch** | FT3168 capacitive touch (`I2C`, `0x38`) |
 | **I/O & Power** | WS2812 RGB LED (`GPIO 3`), User button (`GPIO 8`), Boot (`GPIO 0`), USB-C OTG, 3.7 V LiPo |
+
+---
+
+## Quick Start (PlatformIO)
+
+1. Pin **ESP32 Arduino core `2.0.16`** (`espressif32@6.7.0` in [platformio.ini](firmware/platformio.ini)) and install Makerfabs' `Arduino_GFX-1.3.7` fork from `MaTouch-ESP32-S3-AMOLED-with-Touch-1.8-FT3168` into `.pio/libdeps/matouch_esp32s3/Arduino_GFX`.
+2. `build_flags` passes `-I include` so `Arduino_TFT.cpp`'s `#include "pin_config.h"` resolves directly to [pin_config.h](firmware/include/pin_config.h).
+3. Build from `firmware/`:
+
+```powershell
+pio run
+```
+
+---
+
+## Code layout
+
+- **PSRAM double-buffered UI:** `gfx_engine` draws `#000000` / `#0E1013` / `#10B981` frames into an `Arduino_Canvas` in OPI PSRAM and flushes complete frames over QSPI to the SH8601 panel.
+- **Debounced capacitive touch:** `touch_sm` bounds-checks reads (`368 × 448`), filters single-poll spikes with a 2-poll debounce, and pulses `TP_RST` after 25 consecutive I2C NACKs.
+- **Persistent PIN backoff:** Failed attempts increment `pinf` in NVS (`30s -> 60s -> 2m -> 5m`) and re-arm the lockout timer across power cycles.
+
+| File | What it does |
+|---|---|
+| [platformio.ini](firmware/platformio.ini) | ESP32-S3-R8 config (core `2.0.16`, OPI PSRAM, `-I include`) |
+| [partitions_16MB.csv](firmware/partitions_16MB.csv) | `3 MB` app slots (`app0`/`app1`) and `9.9 MB` `ffat` vault partition |
+| [pin_config.h](firmware/include/pin_config.h) | MaTouch V1.0 GPIO map (SH8601 QSPI, FT3168 I2C, WS2812, buttons) |
+| [theme.h](firmware/include/theme.h) | Monochrome + `#10B981` RGB565 tokens and screen contracts |
+| [gfx_engine.cpp](firmware/src/ui/gfx_engine.cpp) | PSRAM double-buffered canvas, QSPI flush, nav/status bars, logo |
+| [touch_sm.cpp](firmware/src/ui/touch_sm.cpp) | FT3168 2-poll debounce, I2C NACK recovery, tap/drag/swipe/long-press |
+| [screen_lock.cpp](firmware/src/ui/screens/screen_lock.cpp) | Lock screen with centered ColdType mark and tap-to-unlock |
+| [screen_pin.cpp](firmware/src/ui/screens/screen_pin.cpp) | 4-digit PIN pad, slide-in, wrong-PIN text, and lockout timer |
+| [main.cpp](firmware/src/main.cpp) | `pushNav` / `popNav` / `popToLock` stack, NVS lockout, main loop |
