@@ -1,15 +1,19 @@
 /*
  * ColdType firmware entry point
- * Display/touch bring-up, navigation stack, NVS PIN lockout, and main loop.
+ * Display/touch bring-up, encrypted vault lifecycle, navigation stack, and main loop.
  */
 
 #include <Arduino.h>
 #include <Adafruit_NeoPixel.h>
 #include <Preferences.h>
+#include <stdio.h>
 #include "pin_config.h"
 #include "theme.h"
 #include "gfx_engine.h"
 #include "touch_sm.h"
+#include "vault_types.h"
+#include "crypto/aes_vault.h"
+#include "storage/ffat_store.h"
 
 UserSettings settings = { 140, false, true, "1234", 30, false };
 bool         btConnected  = false;
@@ -20,13 +24,14 @@ uint32_t     shakeUntil   = 0;
 
 static Adafruit_NeoPixel statusLed(RGB_LED_COUNT, RGB_LED_PIN, NEO_GRB + NEO_KHZ800);
 static Preferences       prefs;
-
-static Screen   navStack[10]   = { SCR_LOCK };
-static int8_t   navTop         = 0;
-static Screen   current        = SCR_LOCK;
-static bool     screenOff      = false;
-static uint32_t lastActivityMs = 0;
-static uint32_t ledClearAt     = 0;
+static VaultHeader       s_vaultHdr;
+static bool              s_vaultReady   = false;
+static Screen            navStack[10]   = { SCR_LOCK };
+static int8_t            navTop         = 0;
+static Screen            current        = SCR_LOCK;
+static bool              screenOff      = false;
+static uint32_t          lastActivityMs = 0;
+static uint32_t          ledClearAt     = 0;
 
 static void ledClear() {
   statusLed.clear();
@@ -93,15 +98,21 @@ static void loadSettings() {
   }
 }
 
-// Temporary unlocked view until screen_home.cpp is added
 static void drawUnlockedPlaceholder() {
   gfxClear(C_BLACK);
   gfxDrawStatusBar(true, settings.bleEnabled, btConnected, usbReady);
   gfxDrawNavBar("Vault", false, "Lock");
   gfxDrawCard(SAFE_PAD, LIST_TOP + 24, LCD_WIDTH - 2 * SAFE_PAD, 120, 14);
-  gfxTextAt(SAFE_PAD + 16, LIST_TOP + 46, "Vault unlocked", 2, C_WHITE);
-  gfxTextAt(SAFE_PAD + 16, LIST_TOP + 80, "Home screen not added yet.", 1, C_TEXT_DIM);
-  gfxTextAt(SAFE_PAD + 16, LIST_TOP + 100, "Tap Lock or press SW2 to lock.", 1, C_TEXT_MUTED);
+  if (!s_vaultReady || !aesVaultIsUnlocked()) {
+    gfxTextAt(SAFE_PAD + 16, LIST_TOP + 46, "Vault error", 2, C_ERROR);
+    gfxTextAt(SAFE_PAD + 16, LIST_TOP + 80, "Check FFat or OPI PSRAM.", 1, C_TEXT_DIM);
+  } else {
+    char msg[40];
+    snprintf(msg, sizeof(msg), "%u AES-256 entries ready", (unsigned)dbCount());
+    gfxTextAt(SAFE_PAD + 16, LIST_TOP + 46, "Vault unlocked", 2, C_WHITE);
+    gfxTextAt(SAFE_PAD + 16, LIST_TOP + 80, msg, 1, C_TEXT_DIM);
+  }
+  gfxTextAt(SAFE_PAD + 16, LIST_TOP + 100, "Tap Lock or press SW2 to wipe key.", 1, C_TEXT_MUTED);
   gfxFlush();
 }
 
@@ -129,7 +140,11 @@ static void resetNav(Screen root) {
 
 void pushNav(Screen s) {
   if (s == SCR_HOME) {
-    // Clear auth history once unlocked so Back from Home never returns to PIN
+    // Reload header so salt stays current after PIN re-keying
+    if (s_vaultReady && dbLoadOrCreateHeader(s_vaultHdr) &&
+        aesVaultUnlock(settings.pin, s_vaultHdr.salt, s_vaultHdr.kdfIters)) {
+      dbLoadIndex();
+    }
     resetNav(SCR_HOME);
     return;
   }
@@ -150,7 +165,11 @@ void popNav() {
   }
 }
 
-void popToLock() { resetNav(SCR_LOCK); }
+void popToLock() {
+  dbClearIndex();
+  aesVaultLock();
+  resetNav(SCR_LOCK);
+}
 
 static void dispatchTap(int16_t tx, int16_t ty) {
   if (screenOff) return;
@@ -200,6 +219,12 @@ void setup() {
   gfxSetBrightness(settings.brightness);
 
   touchInit();
+
+  s_vaultReady = dbInit() && dbLoadOrCreateHeader(s_vaultHdr);
+  Serial.printf("[VAULT] %s (index %u KB PSRAM)\n",
+                s_vaultReady ? "ready" : "init failed",
+                (unsigned)((MAX_PASSWORDS * sizeof(ListItem)) / 1024UL));
+
   lastActivityMs = millis();
   drawAll();
 }
