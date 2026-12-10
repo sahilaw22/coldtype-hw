@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Language-C%2B%2B-00599C?logo=cplusplus&logoColor=white" alt="C++" />
 </p>
 
-> **ColdType** is an offline, AES-256 hardware password manager for the Makerfabs MaTouch ESP32-S3 1.8" AMOLED board. Pick an entry on the screen and it types your credentials over **USB-C HID** or **Bluetooth LE HID** without host software, browser extensions, or a cloud account. *(WIP: display driver, FT3168 touch state machine, and Lock/PIN screens build cleanly; waiting on hardware to test on-board.)*
+> **ColdType** is an offline, AES-256 hardware password manager for the Makerfabs MaTouch ESP32-S3 1.8" AMOLED board. Pick an entry on the screen and it types your credentials over **USB-C HID** or **Bluetooth LE HID** without host software, browser extensions, or a cloud account. *(WIP: display driver, FT3168 touch, Lock/PIN screens, and AES-256-GCM encrypted vault build cleanly; waiting on hardware to test on-board.)*
 
 <p align="center">
   <img src="docs/svg/showcase.svg" alt="ColdType on-device UI preview: Lock, Vault, and Detail screens" width="100%" />
@@ -62,6 +62,7 @@ pio run
 
 - **PSRAM double-buffered UI:** `gfx_engine` draws `#000000` / `#0E1013` / `#10B981` frames into an `Arduino_Canvas` in OPI PSRAM and flushes complete frames over QSPI to the SH8601 panel.
 - **Debounced capacitive touch:** `touch_sm` bounds-checks reads (`368 × 448`), filters single-poll spikes with a 2-poll debounce, and pulses `TP_RST` after 25 consecutive I2C NACKs.
+- **AES-256-GCM vault & PSRAM index:** `aes_vault` derives a 256-bit key from the PIN via PBKDF2-HMAC-SHA256 (`10,000` rounds, 16-byte TRNG salt) and encrypts `256`-byte `PassRecord` entries in `/db.bin` (`284 B` with IV + GCM tag). On unlock, `ffat_store` loads `64`-byte `ListItem` entries into OPI PSRAM (`~1.9 MB` for `30,000` entries); locking zeroes both key and index.
 - **Persistent PIN backoff:** Failed attempts increment `pinf` in NVS (`30s -> 60s -> 2m -> 5m`) and re-arm the lockout timer across power cycles.
 
 | File | What it does |
@@ -70,8 +71,11 @@ pio run
 | [partitions_16MB.csv](firmware/partitions_16MB.csv) | `3 MB` app slots (`app0`/`app1`) and `9.9 MB` `ffat` vault partition |
 | [pin_config.h](firmware/include/pin_config.h) | MaTouch V1.0 GPIO map (SH8601 QSPI, FT3168 I2C, WS2812, buttons) |
 | [theme.h](firmware/include/theme.h) | Monochrome + `#10B981` RGB565 tokens and screen contracts |
+| [vault_types.h](firmware/include/vault_types.h) | Packed `PassRecord` (`256 B`), `ListItem` (`64 B`), `VaultHeader` (`32 B`), and `EncryptedRecord` (`284 B`) |
+| [aes_vault.cpp](firmware/src/crypto/aes_vault.cpp) | `mbedtls` PBKDF2-HMAC-SHA256 key derivation and AES-256-GCM encrypt/decrypt |
+| [ffat_store.cpp](firmware/src/storage/ffat_store.cpp) | Encrypted `/db.bin` store, PSRAM search index, and atomic re-keying |
 | [gfx_engine.cpp](firmware/src/ui/gfx_engine.cpp) | PSRAM double-buffered canvas, QSPI flush, nav/status bars, logo |
 | [touch_sm.cpp](firmware/src/ui/touch_sm.cpp) | FT3168 2-poll debounce, I2C NACK recovery, tap/drag/swipe/long-press |
 | [screen_lock.cpp](firmware/src/ui/screens/screen_lock.cpp) | Lock screen with centered ColdType mark and tap-to-unlock |
 | [screen_pin.cpp](firmware/src/ui/screens/screen_pin.cpp) | 4-digit PIN pad, slide-in, wrong-PIN text, and lockout timer |
-| [main.cpp](firmware/src/main.cpp) | `pushNav` / `popNav` / `popToLock` stack, NVS lockout, main loop |
+| [main.cpp](firmware/src/main.cpp) | `pushNav` / `popNav` / `popToLock` stack, vault lifecycle, NVS lockout |

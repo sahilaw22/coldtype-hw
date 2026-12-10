@@ -3,7 +3,7 @@ title: "ColdType"
 github: "https://github.com/sahilaw22/coldtype-hw"
 description: "Offline AES-256 ESP32-S3 AMOLED pocket password manager (USB-C & BLE HID)."
 created_at: "2026-12-05"
-total_time: "6.0h"
+total_time: "8.9h"
 ---
 
 # December 5, 2026: Pinout & PlatformIO setup
@@ -45,3 +45,19 @@ In `firmware/src/ui/touch_sm.cpp`, `FT3168` reads go through a 2-poll debounce, 
 ![Windows PowerShell display and PIN build log](docs/img/build_display.png)
 
 **Total time spent: 2.6h**
+
+# December 10, 2026: Encrypted vault & PSRAM index
+
+Finished the encrypted storage layer today using `mbedtls` (PBKDF2-HMAC-SHA256 + AES-256-GCM) and an in-PSRAM search index so the UI never has to scan flash while scrolling.
+
+Every entry is a packed `256`-byte `PassRecord`, encrypted with a fresh hardware-random 12-byte IV (`esp_fill_random`) and a 16-byte GCM auth tag (`284` bytes total on flash in `/db.bin` after a 32-byte `CTV1` header + 16-byte salt). At unlock, `main.cpp` derives the 256-bit key from the PIN and loads compact `64`-byte `ListItem` entries into OPI PSRAM (`30,000` entries use ~1.9 MB out of 8 MB). Locking wipes both the key and the PSRAM index with `mbedtls_platform_zeroize`.
+
+![Encrypted vault and PSRAM index diagram](docs/img/vault_crypto.png)
+
+Also guarded against an annoying ESP32 `FFat` quirk: opening `/db.bin` with `"a"` fails silently when the file doesnt exist yet, so `dbLoadOrCreateHeader` creates the header in `"w"` mode first before `dbAppend` opens with `"a"`. Updates, deletes, and PIN re-keying (`dbRekey`) rewrite cleanly through `/db_tmp.bin`.
+
+`static_assert(sizeof(PassRecord) == 256)` and `pio run` both pass cleanly (`9.9%` RAM, `14.0%` flash). Will verify real flash read/write dumps once the board arrives.
+
+![Windows PowerShell vault build log](docs/img/build_vault.png)
+
+**Total time spent: 2.9h**
