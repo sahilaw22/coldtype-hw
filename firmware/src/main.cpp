@@ -14,13 +14,27 @@
 #include "vault_types.h"
 #include "crypto/aes_vault.h"
 #include "storage/ffat_store.h"
+#include "hid/hid_bridge.h"
 
 UserSettings settings = { 140, false, true, "1234", 30, false };
-bool         btConnected  = false;
-bool         usbReady     = false;
-uint8_t      pinFails     = 0;
-uint32_t     pinLockUntil = 0;
-uint32_t     shakeUntil   = 0;
+bool         btConnected      = false;
+bool         usbReady         = false;
+bool         bleAuthorized    = false;
+bool         bleUserPaused    = false;
+SavedDevice  savedDevs[MAX_BLE_DEVICES];
+uint8_t      savedDevCount    = 0;
+char         connPeerId[18]   = {0};
+char         connPeerOta[24]  = {0};
+uint8_t      pinFails         = 0;
+uint32_t     pinLockUntil     = 0;
+uint32_t     shakeUntil       = 0;
+
+static int         connPeerType     = 0;
+static bool        connPeerBonded   = false;
+static bool        connPeerCaptured = false;
+static uint32_t    bleBlockUntil    = 0;
+static uint32_t    bleGateSnooze    = 0;
+static char        bleBlockedAddr[24] = {0};
 
 static Adafruit_NeoPixel statusLed(RGB_LED_COUNT, RGB_LED_PIN, NEO_GRB + NEO_KHZ800);
 static Preferences       prefs;
@@ -89,6 +103,12 @@ static void loadSettings() {
   if (prefs.getString("pin", settings.pin, sizeof(settings.pin)) == 0) {
     memcpy(settings.pin, "1234", 5);
   }
+  size_t devBytes = prefs.getBytesLength("devs");
+  savedDevCount = 0;
+  if (devBytes > 0 && devBytes % sizeof(SavedDevice) == 0 && devBytes <= sizeof(savedDevs)) {
+    prefs.getBytes("devs", savedDevs, devBytes);
+    savedDevCount = (uint8_t)(devBytes / sizeof(SavedDevice));
+  }
   prefs.end();
 
   if (settings.brightness < 20) settings.brightness = 140;
@@ -96,38 +116,354 @@ static void loadSettings() {
     // Re-arm lockout across power cycles so rebooting does not clear penalties
     pinLockUntil = millis() + pinLockDelayMs(pinFails);
   }
+  hidUsbSetAndroidFix(settings.androidFix ? 1 : 0);
+  hidBleSetAndroidFix(settings.androidFix ? 1 : 0);
+}
+
+void saveSettings() {
+  prefs.begin("coldtype", false);
+  prefs.putUChar("br", settings.brightness);
+  prefs.putBool("ble", settings.bleEnabled);
+  prefs.putBool("usb", settings.usbHidEnabled);
+  prefs.putUChar("alock", settings.autoLockSec);
+  prefs.putBool("afix", settings.androidFix);
+  prefs.putString("pin", settings.pin);
+  prefs.end();
+}
+
+void devsSave() {
+  prefs.begin("coldtype", false);
+  prefs.putBytes("devs", savedDevs, (size_t)savedDevCount * sizeof(SavedDevice));
+  prefs.end();
+}
+
+int devsFind(const char *addr) {
+  if (!addr || !addr[0]) return -1;
+  for (uint8_t i = 0; i < savedDevCount; i++) {
+    if (strcasecmp(savedDevs[i].addr, addr) == 0) return (int)i;
+  }
+  return -1;
+}
+
+void devsAdd(const char *addr, int type) {
+  if (!addr || !addr[0] || strcmp(addr, "unknown") == 0) return;
+  if (devsFind(addr) >= 0) return;
+  if (savedDevCount >= MAX_BLE_DEVICES) {
+    memmove(&savedDevs[0], &savedDevs[1], (MAX_BLE_DEVICES - 1) * sizeof(SavedDevice));
+    savedDevCount = MAX_BLE_DEVICES - 1;
+  }
+  SavedDevice &d = savedDevs[savedDevCount++];
+  memset(&d, 0, sizeof(d));
+  strncpy(d.addr, addr, sizeof(d.addr) - 1);
+  d.addrType = (uint8_t)type;
+  const char *tail = strlen(addr) >= 5 ? addr + strlen(addr) - 5 : addr;
+  snprintf(d.name, sizeof(d.name), "Device %s", tail);
+  devsSave();
+}
+
+void devsRemove(uint8_t idx) {
+  if (idx >= savedDevCount) return;
+  hidBleForgetOne(savedDevs[idx].addr, savedDevs[idx].addrType);
+  memmove(&savedDevs[idx], &savedDevs[idx + 1],
+          (size_t)(savedDevCount - idx - 1) * sizeof(SavedDevice));
+  savedDevCount--;
+  devsSave();
+}
+
+static bool hidReadyBle() {
+  return settings.bleEnabled && hidBleCompiled() && hidBleConnected() && bleAuthorized;
+}
+
+static bool hidReadyUsb() {
+  return settings.usbHidEnabled && hidUsbCompiled() && hidUsbMounted();
+}
+
+static void showHidNotReadyModal() {
+  const char *line1 = "Connect USB-C data cable or";
+  const char *line2 = "pair Bluetooth host first.";
+  if (settings.bleEnabled && hidBleConnected() && !bleAuthorized) {
+    line1 = "Bluetooth connected, waiting";
+    line2 = "for Accept approval prompt.";
+  }
+
+  gfxClear(C_BLACK);
+  gfxDrawStatusBar(true, settings.bleEnabled, btConnected, usbReady);
+  gfxDrawCard(SAFE_PAD, LIST_TOP + 36, LCD_WIDTH - 2 * SAFE_PAD, 148, 14, C_SURFACE, C_BORDER_CTRL);
+  gfxTextCenter(LIST_TOP + 62, "HID not ready", 2, C_WHITE);
+  gfxTextCenter(LIST_TOP + 100, line1, 1, C_TEXT_DIM);
+  gfxTextCenter(LIST_TOP + 118, line2, 1, C_TEXT_DIM);
+  gfxTextCenter(LIST_TOP + 148, "Tap anywhere to dismiss", 1, C_TEXT_MUTED);
+  gfxFlush();
+
+  uint16_t tx = 0, ty = 0;
+  uint32_t t0 = millis();
+  while ((millis() - t0) < 4000) {
+    if (touchReadRaw(tx, ty)) {
+      while (touchReadRaw(tx, ty)) delay(10);
+      break;
+    }
+    delay(15);
+  }
+  drawAll();
+}
+
+void typeViaHID(const char *s) {
+  if (!s) return;
+  bool sent = false;
+  if (hidReadyBle()) { hidBlePrint(s); sent = true; }
+  if (hidReadyUsb()) { hidUsbPrint(s); sent = true; }
+  if (sent) {
+    ledSet(0x10B981, 180);
+  } else {
+    showHidNotReadyModal();
+  }
+}
+
+void quickFillViaHID(const char *user, const char *pass) {
+  bool sent = false;
+  if (hidReadyBle()) { hidBleQuickFill(user, pass); sent = true; }
+  if (hidReadyUsb()) { hidUsbQuickFill(user, pass); sent = true; }
+  if (sent) {
+    ledSet(0x10B981, 220);
+  } else {
+    showHidNotReadyModal();
+  }
+}
+
+void returnViaHID() {
+  if (hidReadyBle()) hidBleReturn();
+  if (hidReadyUsb()) hidUsbReturn();
+}
+
+void bleConnectGate() {
+  const int16_t bx = SAFE_PAD;
+  const int16_t bw = LCD_WIDTH - 2 * SAFE_PAD;
+  const int16_t bh = 54;
+  const int16_t y1 = LIST_TOP + 112;
+  const int16_t y2 = y1 + bh + 12;
+  const int16_t y3 = y2 + bh + 12;
+
+  gfxClear(C_BLACK);
+  gfxDrawStatusBar(true, settings.bleEnabled, btConnected, usbReady);
+  gfxTextCenter(STATUS_H + 16, "Bluetooth Request", 2, C_WHITE);
+  gfxTextCenter(STATUS_H + 50, "Allow this device to receive typed", 1, C_TEXT_DIM);
+  gfxTextCenter(STATUS_H + 66, "passwords over Bluetooth LE?", 1, C_TEXT_DIM);
+
+  const char *addr = connPeerOta[0] ? connPeerOta : "unknown";
+  char line[36];
+  snprintf(line, sizeof(line), "Peer: %s", addr);
+  gfxTextCenter(STATUS_H + 92, line, 1, C_EMERALD);
+
+  gfxDrawCard(bx, y1, bw, bh, 12, C_BTN_GREEN, C_BTN_GREEN);
+  gfxTextCenter(y1 + bh / 2 - 8, "ACCEPT", 2, C_WHITE);
+
+  gfxDrawCard(bx, y2, bw, bh, 12, C_SURFACE, C_BORDER_CTRL);
+  gfxTextCenter(y2 + bh / 2 - 8, "REJECT", 2, C_WHITE);
+
+  gfxDrawCard(bx, y3, bw, bh, 12, C_BTN_RED, C_BTN_RED);
+  gfxTextCenter(y3 + bh / 2 - 8, "BLOCK 5 MIN", 2, C_WHITE);
+  gfxFlush();
+
+  uint16_t tx = 0, ty = 0;
+  while (touchReadRaw(tx, ty)) delay(8);
+
+  uint32_t t0 = millis();
+  int choice = 1;
+  bool tapped = false;
+  while ((millis() - t0) < 20000) {
+    if (!hidBleConnected()) {
+      uint32_t dropAt = millis();
+      while (!hidBleConnected() && (millis() - dropAt) < 1800) delay(60);
+      if (!hidBleConnected()) {
+        choice = 1;
+        break;
+      }
+    }
+    if (touchReadRaw(tx, ty)) {
+      uint16_t py = ty;
+      while (touchReadRaw(tx, ty)) delay(8);
+      if (py >= y1 && py < y1 + bh)      { choice = 0; tapped = true; break; }
+      else if (py >= y2 && py < y2 + bh) { choice = 1; tapped = true; break; }
+      else if (py >= y3 && py < y3 + bh) { choice = 2; tapped = true; break; }
+    }
+    delay(10);
+  }
+
+  if (tapped) lastActivityMs = millis();
+
+  if (choice == 0) {
+    bleAuthorized = true;
+    ledSet(0x10B981, 220);
+    char ota[24], idAddr[18];
+    int idType = 0, bonded = 0;
+    for (int i = 0; i < 20; i++) {
+      hidBleCapturePeer(ota, sizeof(ota), idAddr, sizeof(idAddr), &idType, &bonded);
+      if (bonded) break;
+      delay(100);
+    }
+    if (bonded) {
+      devsAdd(idAddr, idType);
+      strncpy(connPeerId, idAddr, sizeof(connPeerId) - 1);
+      connPeerId[sizeof(connPeerId) - 1] = '\0';
+      connPeerBonded = true;
+    }
+  } else if (choice == 2) {
+    bleAuthorized = false;
+    bleBlockUntil = millis() + 300000UL;
+    strncpy(bleBlockedAddr, connPeerOta[0] ? connPeerOta : "unknown", sizeof(bleBlockedAddr) - 1);
+    bleBlockedAddr[sizeof(bleBlockedAddr) - 1] = '\0';
+    hidBleDisconnectPeer();
+    ledSet(0xEF4444, 220);
+  } else {
+    bleAuthorized = false;
+    bleGateSnooze = millis() + 120000UL;
+    ledSet(0xEF4444, 180);
+  }
+
+  btConnected = settings.bleEnabled && hidBleCompiled() && hidBleConnected();
+  drawAll();
+}
+
+static void bleTick() {
+  static uint32_t lastPollMs = 0;
+  static uint32_t connRisingAt = 0;
+  static bool connTuned = false;
+  uint32_t now = millis();
+  if ((now - lastPollMs) < 250) return;
+  lastPollMs = now;
+
+  bool newUsb = settings.usbHidEnabled && hidUsbCompiled() && hidUsbMounted();
+  if (newUsb != usbReady) {
+    usbReady = newUsb;
+    if (!screenOff) drawAll();
+  }
+
+  if (hidBleCompiled()) {
+    bool wantBle = settings.bleEnabled && !screenOff && !bleUserPaused;
+    if (wantBle && !hidBleStarted()) hidBleBegin();
+    if (!wantBle && hidBleStarted()) {
+      hidBleEnd();
+      bleAuthorized = false;
+    }
+  }
+
+  bool nowConn = settings.bleEnabled && hidBleCompiled() && hidBleConnected();
+  if (nowConn && !btConnected) {
+    connRisingAt = now;
+    connTuned = false;
+  }
+  if (nowConn != btConnected) {
+    if (btConnected && !nowConn) {
+      bleGateSnooze = now + 3000;
+    }
+    btConnected = nowConn;
+    if (!screenOff) drawAll();
+  }
+
+  if (!nowConn) {
+    bleAuthorized = false;
+    hidBleSettleReset();
+    connPeerId[0] = '\0';
+    connPeerOta[0] = '\0';
+    connPeerBonded = false;
+    connPeerType = 0;
+    connPeerCaptured = false;
+    connTuned = false;
+    return;
+  }
+
+  if (!connPeerBonded && (now - connRisingAt) < 8000) {
+    char ota[24], idAddr[18];
+    int idType = 0, bonded = 0;
+    if (hidBleCapturePeer(ota, sizeof(ota), idAddr, sizeof(idAddr), &idType, &bonded)) {
+      strncpy(connPeerOta, ota, sizeof(connPeerOta) - 1);
+      connPeerOta[sizeof(connPeerOta) - 1] = '\0';
+      strncpy(connPeerId, idAddr, sizeof(connPeerId) - 1);
+      connPeerId[sizeof(connPeerId) - 1] = '\0';
+      connPeerType = idType;
+      connPeerBonded = (bonded != 0);
+      connPeerCaptured = true;
+      if (!connTuned) {
+        hidBleTuneCached();
+        connTuned = true;
+      }
+    }
+  }
+
+  bool stable = (now - connRisingAt) > 900;
+  if (stable && !bleAuthorized && connPeerBonded && connPeerId[0] && devsFind(connPeerId) >= 0) {
+    bleAuthorized = true;
+    ledSet(0x10B981, 180);
+    if (!screenOff) drawAll();
+    return;
+  }
+
+  if (!connPeerBonded && (now - connRisingAt) > 20000UL) {
+    hidBleDisconnectCached();
+    return;
+  }
+
+  bool identified = connPeerCaptured && (connPeerBonded || (now - connRisingAt) > 8000);
+  bool unlocked = (current != SCR_LOCK && current != SCR_PIN);
+  if (stable && identified && !bleAuthorized && unlocked && !screenOff && now >= bleGateSnooze) {
+    if (now < bleBlockUntil && bleBlockedAddr[0] &&
+        connPeerOta[0] && strcmp(connPeerOta, bleBlockedAddr) == 0) {
+      hidBleDisconnectCached();
+    } else {
+      bleConnectGate();
+    }
+  }
 }
 
 static void drawUnlockedPlaceholder() {
   gfxClear(C_BLACK);
   gfxDrawStatusBar(true, settings.bleEnabled, btConnected, usbReady);
   gfxDrawNavBar("Vault", false, "Lock");
-  gfxDrawCard(SAFE_PAD, LIST_TOP + 24, LCD_WIDTH - 2 * SAFE_PAD, 120, 14);
+  gfxDrawCard(SAFE_PAD, LIST_TOP + 20, LCD_WIDTH - 2 * SAFE_PAD, 108, 14);
   if (!s_vaultReady || !aesVaultIsUnlocked()) {
-    gfxTextAt(SAFE_PAD + 16, LIST_TOP + 46, "Vault error", 2, C_ERROR);
-    gfxTextAt(SAFE_PAD + 16, LIST_TOP + 80, "Check FFat or OPI PSRAM.", 1, C_TEXT_DIM);
+    gfxTextAt(SAFE_PAD + 16, LIST_TOP + 40, "Vault error", 2, C_ERROR);
+    gfxTextAt(SAFE_PAD + 16, LIST_TOP + 72, "Check FFat or OPI PSRAM.", 1, C_TEXT_DIM);
   } else {
     char msg[40];
     snprintf(msg, sizeof(msg), "%u AES-256 entries ready", (unsigned)dbCount());
-    gfxTextAt(SAFE_PAD + 16, LIST_TOP + 46, "Vault unlocked", 2, C_WHITE);
-    gfxTextAt(SAFE_PAD + 16, LIST_TOP + 80, msg, 1, C_TEXT_DIM);
+    gfxTextAt(SAFE_PAD + 16, LIST_TOP + 40, "Vault unlocked", 2, C_WHITE);
+    gfxTextAt(SAFE_PAD + 16, LIST_TOP + 72, msg, 1, C_TEXT_DIM);
   }
-  gfxTextAt(SAFE_PAD + 16, LIST_TOP + 100, "Tap Lock or press SW2 to wipe key.", 1, C_TEXT_MUTED);
+  gfxTextAt(SAFE_PAD + 16, LIST_TOP + 92, "Tap Lock or press SW2 to wipe key.", 1, C_TEXT_MUTED);
+
+  int16_t bw = LCD_WIDTH - 2 * SAFE_PAD;
+  gfxDrawCard(SAFE_PAD, LIST_TOP + 144, bw, 52, 12, C_SURFACE, C_BORDER_CTRL);
+  gfxTextCenter(LIST_TOP + 162, "Bluetooth Devices", 2, C_WHITE);
+
+  gfxDrawCard(SAFE_PAD, LIST_TOP + 208, bw, 52, 12, C_BTN_GREEN, C_BTN_GREEN);
+  gfxTextCenter(LIST_TOP + 226, "Test USB / BLE Typing", 2, C_WHITE);
   gfxFlush();
 }
 
 static void onTapUnlockedPlaceholder(int16_t tx, int16_t ty) {
   if (tx >= LCD_WIDTH - SAFE_PAD - 44 && ty >= STATUS_H && ty < STATUS_H + NAV_H) {
     popToLock();
+    return;
+  }
+  if (tx >= SAFE_PAD && tx < LCD_WIDTH - SAFE_PAD) {
+    if (ty >= LIST_TOP + 144 && ty < LIST_TOP + 196) {
+      pushNav(SCR_DEVICES);
+      return;
+    }
+    if (ty >= LIST_TOP + 208 && ty < LIST_TOP + 260) {
+      typeViaHID("ColdType USB+BLE ready\n");
+      return;
+    }
   }
 }
 
 void drawAll() {
   switch (current) {
-    case SCR_LOCK: drawLock(); break;
-    case SCR_PIN:  drawPin();  break;
-    case SCR_HOME: drawUnlockedPlaceholder(); break;
-    default:       drawLock(); break;
+    case SCR_LOCK:    drawLock(); break;
+    case SCR_PIN:     drawPin();  break;
+    case SCR_HOME:    drawUnlockedPlaceholder(); break;
+    case SCR_DEVICES: drawDevices(); break;
+    default:          drawLock(); break;
   }
 }
 
@@ -155,6 +491,7 @@ void pushNav(Screen s) {
     pinSlideIn();
     return;
   }
+  if (s == SCR_DEVICES) devicesInit();
   drawAll();
 }
 
@@ -174,9 +511,10 @@ void popToLock() {
 static void dispatchTap(int16_t tx, int16_t ty) {
   if (screenOff) return;
   switch (current) {
-    case SCR_LOCK: onTapLock(tx, ty); break;
-    case SCR_PIN:  onTapPin(tx, ty);  break;
-    case SCR_HOME: onTapUnlockedPlaceholder(tx, ty); break;
+    case SCR_LOCK:    onTapLock(tx, ty); break;
+    case SCR_PIN:     onTapPin(tx, ty);  break;
+    case SCR_HOME:    onTapUnlockedPlaceholder(tx, ty); break;
+    case SCR_DEVICES: onTapDevices(tx, ty); break;
     default: break;
   }
 }
@@ -191,6 +529,11 @@ static void toggleScreenPower() {
     return;
   }
   popToLock();
+  if (hidBleCompiled() && hidBleStarted()) {
+    hidBleEnd();
+    bleAuthorized = false;
+    btConnected = false;
+  }
   ledClear();
   gfxSetBrightness(0);
   screenOff = true;
@@ -225,6 +568,14 @@ void setup() {
                 s_vaultReady ? "ready" : "init failed",
                 (unsigned)((MAX_PASSWORDS * sizeof(ListItem)) / 1024UL));
 
+  if (settings.usbHidEnabled && hidUsbCompiled()) {
+    hidUsbBegin();
+    usbReady = (hidUsbMounted() != 0);
+  }
+  if (settings.bleEnabled && hidBleCompiled()) {
+    hidBleBegin();
+  }
+
   lastActivityMs = millis();
   drawAll();
 }
@@ -232,6 +583,7 @@ void setup() {
 void loop() {
   uint32_t now = millis();
   if (current == SCR_PIN) pinTick();
+  bleTick();
 
   static bool btnLast = HIGH;
   static uint32_t btnEdgeMs = 0;

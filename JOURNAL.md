@@ -3,7 +3,7 @@ title: "ColdType"
 github: "https://github.com/sahilaw22/coldtype-hw"
 description: "Offline AES-256 ESP32-S3 AMOLED pocket password manager (USB-C & BLE HID)."
 created_at: "2026-12-05"
-total_time: "8.9h"
+total_time: "12.2h"
 ---
 
 # December 5, 2026: Pinout & PlatformIO setup
@@ -61,3 +61,21 @@ Also guarded against an annoying ESP32 `FFat` quirk: opening `/db.bin` with `"a"
 ![Windows PowerShell vault build log](docs/img/build_vault.png)
 
 **Total time spent: 2.9h**
+
+# December 11, 2026: Isolated USB-C + BLE HID & pairing gate
+
+Hooked up both typing paths today: native USB-C HID (`TinyUSB`) and Bluetooth LE HID (`NimBLE-Arduino @ 1.4.3` + `ESP32 BLE Keyboard`), plus the on-device pairing gate and trusted devices screen.
+
+Trying to include `USBHIDKeyboard.h` and `BleKeyboard.h` in the same file blows up immediately because both libraries `#define` `KEY_TAB`, `KEY_RETURN`, and their own `KeyReport` struct. Putting `hid_usb.cpp` and `hid_ble.cpp` in separate translation units behind an `extern "C"` header (`firmware/src/hid/hid_bridge.h`) keeps the headers completely isolated while `typeViaHID()` in `main.cpp` dispatches to every ready transport.
+
+Also wanted `pio run` to work on a clean checkout without manually editing files inside `.pio/libdeps`, so I added `extra_scripts = pre:scripts/patch_ble_lib.py`. Before PlatformIO compiles, it enables `#define USE_NIMBLE` in `BleKeyboard.h` (which halves RAM vs Bluedroid and lets USB-OTG coexist) and switches `setSecurityAuth(true, true, true)` to `setSecurityAuth(true, false, true)` plus `hidInfo(0x00, 0x03)` so Just-Works bonding and iOS reconnects work without passkey prompts.
+
+![Isolated USB-C and BLE HID pairing gate architecture](docs/img/hid_gate.png)
+
+On the BLE path I kept keystroke timing conservative (`40 ms` hold, single-report `kb.release()`, `120 ms` gap) so fast host intervals dont drop key-up packets and cause stuck repeating characters, and cached the peer connection handle once per connect instead of polling `getPeerDevices()` per frame. `bleConnectGate()` blocks typing until you tap `ACCEPT`, `REJECT`, or `BLOCK 5 MIN` on the 368x448 screen, and accepted bonded hosts save to NVS (`SavedDevice`, 8 slots max) for `screen_devices.cpp`.
+
+`pio run` links `USB @ 2.0.0`, `NimBLE-Arduino @ 1.4.3`, and `ESP32 BLE Keyboard` cleanly with zero `KEY_*` collisions (`13.4%` RAM / `43,840 B`, `22.2%` flash / `699,225 B`). Real host typing tests on PC and Android wait until the board gets here.
+
+![Windows PowerShell dual HID build log](docs/img/build_hid.png)
+
+**Total time spent: 3.3h**

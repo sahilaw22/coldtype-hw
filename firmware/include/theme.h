@@ -3,6 +3,7 @@
 
 #pragma once
 #include <Arduino.h>
+#include "vault_types.h"
 
 // RGB565 color palette
 #define C_BLACK       0x0000  // #000000 canvas
@@ -14,8 +15,10 @@
 #define C_TEXT_DIM    0xA514  // #A1A1AA secondary labels (7.4:1 on surface)
 #define C_TEXT_SOFT   0xE73C  // #E4E4E7 primary labels
 #define C_WHITE       0xFFFF  // #FFFFFF headings and icons
-#define C_EMERALD     0x15D0  // #10B981 primary CTA and ColdType keyhole accent
-#define C_ERROR       0xEA28  // #EF4444 wrong-PIN / alert text (paired with label)
+#define C_EMERALD     0x15D0  // #10B981 primary accent and ColdType keyhole
+#define C_BTN_GREEN   0x03CA  // #047857 green button fill (5.48:1 with white text)
+#define C_BTN_RED     0xD924  // #DC2626 red button fill (4.83:1 with white text)
+#define C_ERROR       0xEA28  // #EF4444 alert text (paired with label)
 
 // Layout metrics for 368x448 AMOLED
 #define STATUS_H      38
@@ -51,6 +54,12 @@ struct UserSettings {
 extern UserSettings settings;
 extern bool         btConnected;
 extern bool         usbReady;
+extern bool         bleAuthorized;
+extern bool         bleUserPaused;
+extern SavedDevice  savedDevs[MAX_BLE_DEVICES];
+extern uint8_t      savedDevCount;
+extern char         connPeerId[18];
+extern char         connPeerOta[24];
 extern uint8_t      pinFails;
 extern uint32_t     pinLockUntil;
 extern uint32_t     shakeUntil;
@@ -60,6 +69,17 @@ void popNav();
 void popToLock();
 void drawAll();
 void ledSet(uint32_t rgb, uint32_t ms = 250);
+
+// HID dispatch & trusted BLE device registry
+void typeViaHID(const char *s);
+void quickFillViaHID(const char *user, const char *pass);
+void returnViaHID();
+void saveSettings();
+int  devsFind(const char *addr);
+void devsAdd(const char *addr, int type);
+void devsRemove(uint8_t idx);
+void devsSave();
+void bleConnectGate();
 
 // PIN lockout persistence
 void     pinRegisterFail();
@@ -74,3 +94,7 @@ void drawPin();
 void onTapPin(int16_t tx, int16_t ty);
 void pinSlideIn();
 void pinTick();
+
+void devicesInit();
+void drawDevices();
+void onTapDevices(int16_t tx, int16_t ty);

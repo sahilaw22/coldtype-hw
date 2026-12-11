@@ -50,3 +50,12 @@ struct __attribute__((packed)) EncryptedRecord {
   uint8_t tag[VAULT_TAG_LEN];
 };
 static_assert(sizeof(EncryptedRecord) == 284, "EncryptedRecord must be 284 bytes");
+
+#define MAX_BLE_DEVICES 8
+
+struct __attribute__((packed)) SavedDevice {
+  char    addr[18];
+  uint8_t addrType;
+  char    name[24];
+};
+static_assert(sizeof(SavedDevice) == 43, "SavedDevice must be 43 bytes");
