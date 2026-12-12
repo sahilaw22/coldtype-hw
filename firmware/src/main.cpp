@@ -1,8 +1,3 @@
-/*
- * ColdType firmware entry point
- * Display/touch bring-up, encrypted vault lifecycle, navigation stack, and main loop.
- */
-
 #include <Arduino.h>
 #include <Adafruit_NeoPixel.h>
 #include <Preferences.h>
@@ -32,7 +27,7 @@ uint32_t     shakeUntil       = 0;
 static int         connPeerType     = 0;
 static bool        connPeerBonded   = false;
 static bool        connPeerCaptured = false;
-static uint32_t    bleBlockUntil    = 0;
+uint32_t           bleBlockUntil    = 0;
 static uint32_t    bleGateSnooze    = 0;
 static char        bleBlockedAddr[24] = {0};
 
@@ -44,7 +39,7 @@ static Screen            navStack[10]   = { SCR_LOCK };
 static int8_t            navTop         = 0;
 static Screen            current        = SCR_LOCK;
 static bool              screenOff      = false;
-static uint32_t          lastActivityMs = 0;
+uint32_t                 lastActivityMs = 0;
 static uint32_t          ledClearAt     = 0;
 
 static void ledClear() {
@@ -192,7 +187,7 @@ static void showHidNotReadyModal() {
   gfxTextCenter(LIST_TOP + 62, "HID not ready", 2, C_WHITE);
   gfxTextCenter(LIST_TOP + 100, line1, 1, C_TEXT_DIM);
   gfxTextCenter(LIST_TOP + 118, line2, 1, C_TEXT_DIM);
-  gfxTextCenter(LIST_TOP + 148, "Tap anywhere to dismiss", 1, C_TEXT_MUTED);
+  gfxTextCenter(LIST_TOP + 148, "Tap anywhere to dismiss", 1, C_TEXT_DIM);
   gfxFlush();
 
   uint16_t tx = 0, ty = 0;
@@ -415,55 +410,24 @@ static void bleTick() {
   }
 }
 
-static void drawUnlockedPlaceholder() {
-  gfxClear(C_BLACK);
-  gfxDrawStatusBar(true, settings.bleEnabled, btConnected, usbReady);
-  gfxDrawNavBar("Vault", false, "Lock");
-  gfxDrawCard(SAFE_PAD, LIST_TOP + 20, LCD_WIDTH - 2 * SAFE_PAD, 108, 14);
-  if (!s_vaultReady || !aesVaultIsUnlocked()) {
-    gfxTextAt(SAFE_PAD + 16, LIST_TOP + 40, "Vault error", 2, C_ERROR);
-    gfxTextAt(SAFE_PAD + 16, LIST_TOP + 72, "Check FFat or OPI PSRAM.", 1, C_TEXT_DIM);
-  } else {
-    char msg[40];
-    snprintf(msg, sizeof(msg), "%u AES-256 entries ready", (unsigned)dbCount());
-    gfxTextAt(SAFE_PAD + 16, LIST_TOP + 40, "Vault unlocked", 2, C_WHITE);
-    gfxTextAt(SAFE_PAD + 16, LIST_TOP + 72, msg, 1, C_TEXT_DIM);
-  }
-  gfxTextAt(SAFE_PAD + 16, LIST_TOP + 92, "Tap Lock or press SW2 to wipe key.", 1, C_TEXT_MUTED);
-
-  int16_t bw = LCD_WIDTH - 2 * SAFE_PAD;
-  gfxDrawCard(SAFE_PAD, LIST_TOP + 144, bw, 52, 12, C_SURFACE, C_BORDER_CTRL);
-  gfxTextCenter(LIST_TOP + 162, "Bluetooth Devices", 2, C_WHITE);
-
-  gfxDrawCard(SAFE_PAD, LIST_TOP + 208, bw, 52, 12, C_BTN_GREEN, C_BTN_GREEN);
-  gfxTextCenter(LIST_TOP + 226, "Test USB / BLE Typing", 2, C_WHITE);
-  gfxFlush();
-}
-
-static void onTapUnlockedPlaceholder(int16_t tx, int16_t ty) {
-  if (tx >= LCD_WIDTH - SAFE_PAD - 44 && ty >= STATUS_H && ty < STATUS_H + NAV_H) {
-    popToLock();
-    return;
-  }
-  if (tx >= SAFE_PAD && tx < LCD_WIDTH - SAFE_PAD) {
-    if (ty >= LIST_TOP + 144 && ty < LIST_TOP + 196) {
-      pushNav(SCR_DEVICES);
-      return;
-    }
-    if (ty >= LIST_TOP + 208 && ty < LIST_TOP + 260) {
-      typeViaHID("ColdType USB+BLE ready\n");
-      return;
-    }
-  }
+void kbSubmit() {
+  if (current == SCR_LIST)     listCloseSearch();
+  else if (current == SCR_ADD) addNextField();
 }
 
 void drawAll() {
   switch (current) {
-    case SCR_LOCK:    drawLock(); break;
-    case SCR_PIN:     drawPin();  break;
-    case SCR_HOME:    drawUnlockedPlaceholder(); break;
-    case SCR_DEVICES: drawDevices(); break;
-    default:          drawLock(); break;
+    case SCR_LOCK:       drawLock();      break;
+    case SCR_PIN:        drawPin();       break;
+    case SCR_HOME:       drawHome();      break;
+    case SCR_LIST:       drawList();      break;
+    case SCR_DETAIL:     drawDetail();    break;
+    case SCR_GENERATOR:  drawGenerator(); break;
+    case SCR_ADD:        drawAdd();       break;
+    case SCR_SETTINGS:   drawSettings();  break;
+    case SCR_CHANGE_PIN: drawChangePin(); break;
+    case SCR_DEVICES:    drawDevices();   break;
+    default:             drawLock();      break;
   }
 }
 
@@ -476,7 +440,6 @@ static void resetNav(Screen root) {
 
 void pushNav(Screen s) {
   if (s == SCR_HOME) {
-    // Reload header so salt stays current after PIN re-keying
     if (s_vaultReady && dbLoadOrCreateHeader(s_vaultHdr) &&
         aesVaultUnlock(settings.pin, s_vaultHdr.salt, s_vaultHdr.kdfIters)) {
       dbLoadIndex();
@@ -503,6 +466,13 @@ void popNav() {
 }
 
 void popToLock() {
+  homeExitReorder();
+  detailClear();
+  addClear();
+  generatorClear();
+  changePinClear();
+  settingsInit();
+  listReset();
   dbClearIndex();
   aesVaultLock();
   resetNav(SCR_LOCK);
@@ -511,12 +481,42 @@ void popToLock() {
 static void dispatchTap(int16_t tx, int16_t ty) {
   if (screenOff) return;
   switch (current) {
-    case SCR_LOCK:    onTapLock(tx, ty); break;
-    case SCR_PIN:     onTapPin(tx, ty);  break;
-    case SCR_HOME:    onTapUnlockedPlaceholder(tx, ty); break;
-    case SCR_DEVICES: onTapDevices(tx, ty); break;
+    case SCR_LOCK:       onTapLock(tx, ty);      break;
+    case SCR_PIN:        onTapPin(tx, ty);       break;
+    case SCR_HOME:       onTapHome(tx, ty);      break;
+    case SCR_LIST:       onTapList(tx, ty);      break;
+    case SCR_DETAIL:     onTapDetail(tx, ty);    break;
+    case SCR_GENERATOR:  onTapGenerator(tx, ty); break;
+    case SCR_ADD:        onTapAdd(tx, ty);       break;
+    case SCR_SETTINGS:   onTapSettings(tx, ty);  break;
+    case SCR_CHANGE_PIN: onTapChangePin(tx, ty); break;
+    case SCR_DEVICES:    onTapDevices(tx, ty);   break;
     default: break;
   }
+}
+
+static void dispatchDrag(int16_t cx, int16_t cy, int16_t dx, int16_t dy) {
+  (void)dx;
+  if (screenOff) return;
+  if (current == SCR_HOME)                             homeDrag(cx, cy);
+  else if (current == SCR_LIST && !listIsSearchOpen()) listScroll(-dy);
+  else if (current == SCR_SETTINGS)                    settingsScroll(-dy);
+}
+
+static void dispatchSwipeEnd(int16_t totalDx, int16_t totalDy) {
+  (void)totalDx;
+  if (screenOff) return;
+  if (current == SCR_LOCK && totalDy < -50) { pushNav(SCR_PIN); return; }
+  if (current == SCR_PIN  && totalDy > 60)  { popNav(); return; }
+  if (current == SCR_HOME)                  { homeRelease(); return; }
+  if (current == SCR_LIST && !listIsSearchOpen()) {
+    listVelocity = -(float)totalDy * 0.06f;
+  }
+}
+
+static void dispatchLongPress(int16_t tx, int16_t ty) {
+  if (screenOff) return;
+  if (current == SCR_HOME) homeLongPress(tx, ty);
 }
 
 static void onTouchActivity() { lastActivityMs = millis(); }
@@ -554,6 +554,7 @@ void setup() {
 
   pinMode(USER_BTN_PIN, INPUT_PULLUP);
   loadSettings();
+  homeLoadOrder();
 
   if (!gfxInit()) {
     Serial.println("[GFX] canvas init failed (check OPI PSRAM)");
@@ -599,8 +600,11 @@ void loop() {
   static uint32_t lastTouchMs = 0;
   if (now - lastTouchMs >= 16) {
     lastTouchMs = now;
-    static const TouchCallbacks kTouchCb = { dispatchTap, nullptr, nullptr, nullptr, onTouchActivity };
+    static const TouchCallbacks kTouchCb = {
+      dispatchTap, dispatchDrag, dispatchSwipeEnd, dispatchLongPress, onTouchActivity
+    };
     touchPoll(current, screenOff, kTouchCb);
+    if (current == SCR_LIST && !screenOff) listTickInertia();
   }
 
   if (settings.autoLockSec > 0 && !screenOff &&

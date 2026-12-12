@@ -1,5 +1,4 @@
-// ColdType UI theme tokens, layout metrics, and screen contracts
-// Derived from docs/svg/showcase.svg (pure black AMOLED + restrained #10B981)
+// Theme palette from docs/svg/showcase.svg (pure black AMOLED + #10B981 accent)
 
 #pragma once
 #include <Arduino.h>
@@ -26,7 +25,6 @@
 #define SAFE_PAD      18
 #define LIST_TOP      (STATUS_H + NAV_H)
 
-// Screen states for navigation stack
 enum Screen : uint8_t {
   SCR_LOCK = 0,
   SCR_PIN,
@@ -34,9 +32,9 @@ enum Screen : uint8_t {
   SCR_LIST,
   SCR_DETAIL,
   SCR_ADD,
-  SCR_GEN,
+  SCR_GENERATOR,
   SCR_SETTINGS,
-  SCR_CHGPIN,
+  SCR_CHANGE_PIN,
   SCR_DEVICES,
   SCR_WIFI
 };
@@ -56,6 +54,8 @@ extern bool         btConnected;
 extern bool         usbReady;
 extern bool         bleAuthorized;
 extern bool         bleUserPaused;
+extern uint32_t     bleBlockUntil;
+extern uint32_t     lastActivityMs;
 extern SavedDevice  savedDevs[MAX_BLE_DEVICES];
 extern uint8_t      savedDevCount;
 extern char         connPeerId[18];
@@ -63,6 +63,10 @@ extern char         connPeerOta[24];
 extern uint8_t      pinFails;
 extern uint32_t     pinLockUntil;
 extern uint32_t     shakeUntil;
+
+// List filter and scroll inertia shared with main.cpp
+extern bool         listFavOnly;
+extern float        listVelocity;
 
 void pushNav(Screen s);
 void popNav();
@@ -81,12 +85,10 @@ void devsRemove(uint8_t idx);
 void devsSave();
 void bleConnectGate();
 
-// PIN lockout persistence
 void     pinRegisterFail();
 void     pinRegisterSuccess();
 uint32_t pinLockRemaining();
 
-// Screen modules
 void drawLock();
 void onTapLock(int16_t tx, int16_t ty);
 
@@ -98,3 +100,51 @@ void pinTick();
 void devicesInit();
 void drawDevices();
 void onTapDevices(int16_t tx, int16_t ty);
+
+void homeLoadOrder();
+void homeExitReorder();
+void drawHome();
+void onTapHome(int16_t tx, int16_t ty);
+void homeLongPress(int16_t tx, int16_t ty);
+void homeDrag(int16_t cx, int16_t cy);
+void homeRelease();
+
+void buildList();
+void listReset();
+void listCloseSearch();
+bool listIsSearchOpen();
+void drawList();
+void onTapList(int16_t tx, int16_t ty);
+void listScroll(int16_t dy);
+void listTickInertia();
+
+void detailInit(uint16_t id);
+void detailClear();
+void drawDetail();
+void onTapDetail(int16_t tx, int16_t ty);
+
+void generatorInit();
+void generatorClear();
+void generatorFillRandom(char *out, size_t maxLen);
+void drawGenerator();
+void onTapGenerator(int16_t tx, int16_t ty);
+
+void addInit();
+void addEditInit(uint16_t id);
+void addPrefillPass(const char *pass);
+void addClear();
+void addNextField();
+void drawAdd();
+void onTapAdd(int16_t tx, int16_t ty);
+
+void settingsInit();
+void settingsScroll(int16_t dy);
+void drawSettings();
+void onTapSettings(int16_t tx, int16_t ty);
+
+void changePinInit();
+void changePinClear();
+void drawChangePin();
+void onTapChangePin(int16_t tx, int16_t ty);
+
+void kbSubmit();

@@ -3,7 +3,7 @@ title: "ColdType"
 github: "https://github.com/sahilaw22/coldtype-hw"
 description: "Offline AES-256 ESP32-S3 AMOLED pocket password manager (USB-C & BLE HID)."
 created_at: "2026-12-05"
-total_time: "12.2h"
+total_time: "14.6h"
 ---
 
 # December 5, 2026: Pinout & PlatformIO setup
@@ -79,3 +79,21 @@ On the BLE path I kept keystroke timing conservative (`40 ms` hold, single-repor
 ![Windows PowerShell dual HID build log](docs/img/build_hid.png)
 
 **Total time spent: 3.3h**
+
+# December 12, 2026: Core vault screens, 6x5 keyboard & TRNG generator
+
+Built out all the main vault screens today (`screen_home`, `screen_list`, `screen_detail`, `screen_generator`, `screen_add`, `screen_settings`, `screen_change_pin`) plus the shared 6-column keyboard in `firmware/src/ui/keyboard.cpp`.
+
+Fitting a full typing keyboard on a 368px wide screen is super tight if you try a 10-key QWERTY layout, so I stuck with a 6x5 grid (`52x42` keys across 4 character layers: lowercase, uppercase, numbers/common symbols, and brackets) plus a small prefix suggestion strip right above it. That gives generous touch targets that line up with the `18px` safe padding and still leave `18px` at the bottom for the rounded AMOLED corners.
+
+For the UI flow (`docs/img/screen_flow.png`), I matched `docs/svg/showcase.svg` with `#0E1013` monochrome cards for the 2x2 Home grid and saved my green (`#047857`) and red (`#DC2626`) fills with white text strictly for action buttons like `Auto-Login`, `Save`, `Use in Entry`, and `Delete`. Long-pressing any Home tile lets you drag-reorder slots and writes the layout to NVS (`horder`), while locking clears decrypted records, password buffers, and PIN scratch memory with `mbedtls_platform_zeroize`.
+
+![ColdType core screen navigation and 6x5 keyboard wireframe](docs/img/screen_flow.png)
+
+A couple small things caught me while compiling: `ListItem` in PSRAM keeps things at 64 bytes by holding `title`, `folder`, and `favorite` instead of `username` (which lives encrypted inside `PassRecord` in `/db.bin`), so I tuned `screen_list.cpp` to show `folder` subtitles when present instead of hitting flash during list scrolling. Also kept delete and factory reset confirmations non-blocking instead of looping inside `touchReadRaw`, so `bleTick()` and auto-lock keep running cleanly even while a dialog is open.
+
+`pio run` links everything cleanly (`13.6%` RAM / `44,616 B`, `22.9%` flash / `719,457 B` inside the 3 MB app slot). Wi-Fi import captive portal is left cleanly stubbed in `Settings` for the next milestone, and real on-screen tap/drag feel will be verified as soon as the board arrives.
+
+![Windows PowerShell core screens build log](docs/img/build_screens.png)
+
+**Total time spent: 2.4h**
