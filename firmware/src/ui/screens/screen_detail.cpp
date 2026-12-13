@@ -44,17 +44,17 @@ void maskString(const char *src, char *out, size_t maxOut) {
 }
 
 void drawDeleteModal() {
-  gfxDrawCard(kModalX, kModalY, kModalW, kModalH, 16, C_SURFACE, C_BORDER_CTRL);
-  gfxTextCenter(kModalY + 24, "Delete entry?", 2, C_WHITE);
+  gfxDrawCard(kModalX, kModalY, kModalW, kModalH, R_MODAL, C_SURFACE, C_BORDER);
+  gfxTextCenter(kModalY + 26, "Delete entry?", 2, C_WHITE);
   gfxTextClipped(kModalX + 20, kModalY + 56, s_rec.title, 2, C_TEXT_DIM, (uint16_t)(kModalW - 40));
   gfxTextCenter(kModalY + 84, "Cannot be undone.", 1, C_TEXT_DIM);
 
   int16_t cancelX = kModalX + 18;
   int16_t delX    = kModalX + kModalW - 18 - kDlgBtnW;
-  gfxDrawCard(cancelX, kDlgBtnY, kDlgBtnW, kDlgBtnH, 10, C_SURFACE, C_BORDER_CTRL);
+  gfxDrawCard(cancelX, kDlgBtnY, kDlgBtnW, kDlgBtnH, kDlgBtnH / 2, C_SURFACE, C_BORDER);
   gfxTextCenter(kDlgBtnY + 15, "Cancel", 2, C_WHITE, cancelX + kDlgBtnW / 2);
 
-  gfxDrawCard(delX, kDlgBtnY, kDlgBtnW, kDlgBtnH, 10, C_BTN_RED, C_BTN_RED);
+  gfxDrawCard(delX, kDlgBtnY, kDlgBtnW, kDlgBtnH, kDlgBtnH / 2, C_BTN_RED, C_BTN_RED);
   gfxTextCenter(kDlgBtnY + 15, "Delete", 2, C_WHITE, delX + kDlgBtnW / 2);
 }
 } // namespace
@@ -89,26 +89,24 @@ void drawDetail() {
   }
 
   bool fav = (s_rec.favorite != 0);
-  gfxDrawCard(kFavBtnX, kFavBtnY, 44, 32, 8, C_SURFACE, fav ? C_EMERALD : C_BORDER_CTRL);
+  gfxDrawCard(kFavBtnX, kFavBtnY, 44, 32, 16, C_SURFACE, fav ? C_EMERALD : C_BORDER);
   gfxTextCenter(kFavBtnY + 9, fav ? "Fav" : "Star", 1, fav ? C_EMERALD : C_TEXT_DIM, kFavBtnX + 22);
 
-  gfxDrawCard(SAFE_PAD, kUserY, kCardW, kFieldH, 12, C_SURFACE, C_BORDER);
-  gfxTextAt(SAFE_PAD + 14, kUserY + 12, "USERNAME", 1, C_TEXT_DIM);
-  gfxTextClipped(SAFE_PAD + 14, kUserY + 34, s_rec.username, 2, C_WHITE, (uint16_t)(kCardW - 84));
-  gfxDrawCard(LCD_WIDTH - SAFE_PAD - 64, kUserY + 21, 52, 30, 8, C_BLACK, C_BORDER_CTRL);
-  gfxTextCenter(kUserY + 32, "Type", 1, C_TEXT_DIM, LCD_WIDTH - SAFE_PAD - 38);
+  gfxDrawCard(SAFE_PAD, kUserY, kCardW, kFieldH, R_CARD, C_SURFACE, C_BORDER);
+  gfxTextAt(SAFE_PAD + 16, kUserY + 12, "USERNAME", 1, C_TEXT_DIM);
+  gfxTextClipped(SAFE_PAD + 16, kUserY + 34, s_rec.username, 2, C_WHITE, (uint16_t)(kCardW - 80));
+  gfxTextAt(LCD_WIDTH - SAFE_PAD - 40, kUserY + 36, "Type", 1, C_TEXT_DIM);
 
-  gfxDrawCard(SAFE_PAD, kPassY, kCardW, kFieldH, 12, C_SURFACE, C_BORDER);
-  gfxTextAt(SAFE_PAD + 14, kPassY + 12, "PASSWORD", 1, C_TEXT_DIM);
+  gfxDrawCard(SAFE_PAD, kPassY, kCardW, kFieldH, R_CARD, C_SURFACE, C_BORDER);
+  gfxTextAt(SAFE_PAD + 16, kPassY + 12, "PASSWORD", 1, C_TEXT_DIM);
   char masked[20];
   const char *pShow = s_rec.password;
   if (!s_showPass) {
     maskString(s_rec.password, masked, sizeof(masked));
     pShow = masked;
   }
-  gfxTextClipped(SAFE_PAD + 14, kPassY + 34, pShow, 2, C_WHITE, (uint16_t)(kCardW - 88));
-  gfxDrawCard(LCD_WIDTH - SAFE_PAD - 64, kPassY + 21, 52, 30, 8, C_BLACK, C_BORDER_CTRL);
-  gfxTextCenter(kPassY + 32, s_showPass ? "Hide" : "Show", 1, C_TEXT_DIM, LCD_WIDTH - SAFE_PAD - 38);
+  gfxTextClipped(SAFE_PAD + 16, kPassY + 34, pShow, 2, C_WHITE, (uint16_t)(kCardW - 80));
+  gfxTextAt(LCD_WIDTH - SAFE_PAD - 40, kPassY + 36, s_showPass ? "Hide" : "Show", 1, C_TEXT_DIM);
 
   if (s_actionError) {
     gfxTextCenter(kMetaY + 6, s_actionError, 1, C_ERROR);
@@ -118,14 +116,14 @@ void drawDetail() {
     gfxTextClipped(SAFE_PAD + 4, kMetaY + 6, s_rec.note, 1, C_TEXT_MUTED, (uint16_t)(kCardW - 8));
   }
 
-  gfxDrawCard(SAFE_PAD, kAutoY, kCardW, kAutoH, 12, C_BTN_GREEN, C_BTN_GREEN);
+  gfxDrawCard(SAFE_PAD, kAutoY, kCardW, kAutoH, kAutoH / 2, C_BTN_GREEN, C_BTN_GREEN);
   gfxTextCenter(kAutoY + 18, "Auto-Login", 2, C_WHITE);
 
-  gfxDrawCard(SAFE_PAD, kActionY, kHalfW, kActionH, 12, C_SURFACE, C_BORDER_CTRL);
+  gfxDrawCard(SAFE_PAD, kActionY, kHalfW, kActionH, kActionH / 2, C_SURFACE, C_BORDER);
   gfxTextCenter(kActionY + 15, "Edit", 2, C_WHITE, SAFE_PAD + kHalfW / 2);
 
   int16_t delX = SAFE_PAD + kHalfW + 12;
-  gfxDrawCard(delX, kActionY, kHalfW, kActionH, 12, C_BTN_RED, C_BTN_RED);
+  gfxDrawCard(delX, kActionY, kHalfW, kActionH, kActionH / 2, C_BTN_RED, C_BTN_RED);
   gfxTextCenter(kActionY + 15, "Delete", 2, C_WHITE, delX + kHalfW / 2);
 
   if (s_confirmDel) drawDeleteModal();

@@ -24,6 +24,9 @@
 #define NAV_H         44
 #define SAFE_PAD      18
 #define LIST_TOP      (STATUS_H + NAV_H)
+#define R_CARD        20
+#define R_MODAL       24
+#define R_KEY         14
 
 enum Screen : uint8_t {
   SCR_LOCK = 0,
@@ -146,5 +149,8 @@ void changePinInit();
 void changePinClear();
 void drawChangePin();
 void onTapChangePin(int16_t tx, int16_t ty);
+
+void drawWifi();
+void onTapWifi(int16_t tx, int16_t ty);
 
 void kbSubmit();

@@ -7,15 +7,15 @@
 
 namespace {
 constexpr int16_t kCardW  = LCD_WIDTH - 2 * SAFE_PAD;
-constexpr int16_t kBoxY   = 96;
+constexpr int16_t kBoxY   = 92;
 constexpr int16_t kBoxH   = 82;
-constexpr int16_t kLenY   = 190;
+constexpr int16_t kLenY   = 184;
 constexpr int16_t kLenH   = 48;
-constexpr int16_t kOptY   = 250;
+constexpr int16_t kOptY   = 242;
 constexpr int16_t kOptH   = 44;
-constexpr int16_t kActY   = 308;
+constexpr int16_t kActY   = 296;
 constexpr int16_t kActH   = 48;
-constexpr int16_t kSaveY  = 368;
+constexpr int16_t kSaveY  = 354;
 constexpr int16_t kSaveH  = 50;
 
 uint8_t s_len        = 16;
@@ -77,8 +77,8 @@ void drawGenerator() {
   gfxDrawStatusBar(true, settings.bleEnabled, btConnected, usbReady);
   gfxDrawNavBar("Generate", true);
 
-  gfxDrawCard(SAFE_PAD, kBoxY, kCardW, kBoxH, 12, C_SURFACE, C_BORDER);
-  gfxTextAt(SAFE_PAD + 14, kBoxY + 12, "HARDWARE TRNG", 1, C_EMERALD);
+  gfxDrawCard(SAFE_PAD, kBoxY, kCardW, kBoxH, R_CARD, C_SURFACE, C_BORDER);
+  gfxTextAt(SAFE_PAD + 16, kBoxY + 14, "HARDWARE TRNG", 1, C_EMERALD);
   if (strlen(s_pass) <= 22) {
     gfxTextCenter(kBoxY + 38, s_pass, 2, C_WHITE);
   } else {
@@ -90,14 +90,14 @@ void drawGenerator() {
     gfxTextCenter(kBoxY + 54, s_pass + 22, 2, C_WHITE);
   }
 
-  gfxDrawCard(SAFE_PAD, kLenY, kCardW, kLenH, 12, C_SURFACE, C_BORDER);
+  gfxDrawCard(SAFE_PAD, kLenY, kCardW, kLenH, R_CARD, C_SURFACE, C_BORDER);
   char lenTxt[20];
   snprintf(lenTxt, sizeof(lenTxt), "Length: %u", (unsigned)s_len);
-  gfxTextAt(SAFE_PAD + 14, kLenY + 16, lenTxt, 2, C_WHITE);
+  gfxTextAt(SAFE_PAD + 16, kLenY + 16, lenTxt, 2, C_WHITE);
 
-  gfxDrawCard(240, kLenY + 7, 46, 34, 8, C_BLACK, C_BORDER_CTRL);
+  gfxDrawCard(240, kLenY + 7, 46, 34, 17, C_BLACK, C_BORDER);
   gfxTextCenter(kLenY + 16, "-", 2, C_WHITE, 263);
-  gfxDrawCard(296, kLenY + 7, 46, 34, 8, C_BLACK, C_BORDER_CTRL);
+  gfxDrawCard(296, kLenY + 7, 46, 34, 17, C_BLACK, C_BORDER);
   gfxTextCenter(kLenY + 16, "+", 2, C_WHITE, 319);
 
   int16_t chipW = (kCardW - 16) / 3;
@@ -105,20 +105,20 @@ void drawGenerator() {
   Chip chips[3] = { { "A-Z", s_upper }, { "0-9", s_digits }, { "!@#", s_symbols } };
   for (int i = 0; i < 3; i++) {
     int16_t cx = SAFE_PAD + i * (chipW + 8);
-    gfxDrawCard(cx, kOptY, chipW, kOptH, 10, C_SURFACE, chips[i].on ? C_EMERALD : C_BORDER_CTRL);
-    gfxCanvas()->fillCircle(cx + 14, kOptY + kOptH / 2, 4, chips[i].on ? C_EMERALD : C_TEXT_MUTED);
-    gfxTextAt(cx + 26, kOptY + 15, chips[i].lbl, 2, chips[i].on ? C_WHITE : C_TEXT_DIM);
+    gfxDrawCard(cx, kOptY, chipW, kOptH, kOptH / 2, C_SURFACE, chips[i].on ? C_EMERALD : C_BORDER);
+    gfxCanvas()->fillCircle(cx + 16, kOptY + kOptH / 2, 4, chips[i].on ? C_EMERALD : C_TEXT_MUTED);
+    gfxTextAt(cx + 28, kOptY + 15, chips[i].lbl, 2, chips[i].on ? C_WHITE : C_TEXT_DIM);
   }
 
   int16_t halfW = (kCardW - 12) / 2;
-  gfxDrawCard(SAFE_PAD, kActY, halfW, kActH, 12, C_SURFACE, C_BORDER_CTRL);
+  gfxDrawCard(SAFE_PAD, kActY, halfW, kActH, kActH / 2, C_SURFACE, C_BORDER);
   gfxTextCenter(kActY + 16, "Refresh", 2, C_WHITE, SAFE_PAD + halfW / 2);
 
   int16_t typeX = SAFE_PAD + halfW + 12;
-  gfxDrawCard(typeX, kActY, halfW, kActH, 12, C_SURFACE, C_BORDER_CTRL);
+  gfxDrawCard(typeX, kActY, halfW, kActH, kActH / 2, C_SURFACE, C_BORDER);
   gfxTextCenter(kActY + 16, "Type HID", 2, C_WHITE, typeX + halfW / 2);
 
-  gfxDrawCard(SAFE_PAD, kSaveY, kCardW, kSaveH, 12, C_BTN_GREEN, C_BTN_GREEN);
+  gfxDrawCard(SAFE_PAD, kSaveY, kCardW, kSaveH, kSaveH / 2, C_BTN_GREEN, C_BTN_GREEN);
   gfxTextCenter(kSaveY + 17, "Use in Entry", 2, C_WHITE);
   gfxFlush();
 }

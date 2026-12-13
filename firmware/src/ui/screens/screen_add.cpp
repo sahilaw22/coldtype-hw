@@ -134,28 +134,28 @@ void drawAdd() {
   gfxDrawStatusBar(true, settings.bleEnabled, btConnected, usbReady);
   gfxDrawNavBar(s_editingId ? "Edit Entry" : "Add Entry", true);
 
-  gfxDrawCard(kNavBtnX, kNavBtnY, 44, 32, 8, C_BTN_GREEN, C_BTN_GREEN);
-  gfxTextCenter(kNavBtnY + 10, "Save", 1, C_WHITE, kNavBtnX + 22);
+  gfxDrawCard(kNavBtnX, kNavBtnY, 48, 32, 16, C_BTN_GREEN, C_BTN_GREEN);
+  gfxTextCenter(kNavBtnY + 10, "Save", 1, C_WHITE, kNavBtnX + 24);
 
   bool hasError = s_reqError || s_saveError;
-  gfxDrawCard(SAFE_PAD, kBoxY, kCardW, kBoxH, 12, C_SURFACE,
-              hasError ? C_ERROR : C_BORDER_CTRL);
+  gfxDrawCard(SAFE_PAD, kBoxY, kCardW, kBoxH, R_CARD, C_SURFACE,
+              hasError ? C_ERROR : C_BORDER);
 
   char stepHeader[36];
   snprintf(stepHeader, sizeof(stepHeader), "Step %u/%u  %s",
            (unsigned)(s_step + 1), (unsigned)kNumSteps, kLabels[s_step]);
-  gfxTextAt(SAFE_PAD + 14, kBoxY + 10,
+  gfxTextAt(SAFE_PAD + 16, kBoxY + 12,
             s_saveError ? "Save failed" : stepHeader,
             1, hasError ? C_ERROR : C_TEXT_DIM);
 
-  int16_t maxW = (s_step == 2) ? (kCardW - 86) : (kCardW - 28);
+  int16_t maxW = (s_step == 2) ? (kCardW - 88) : (kCardW - 32);
   const char *displayValue = kbBuffer[0] ? kbBuffer : (s_reqError ? "Required" : "Tap keys below...");
   uint16_t valueColor = kbBuffer[0] ? C_WHITE : (s_reqError ? C_ERROR : C_TEXT_DIM);
-  gfxTextClipped(SAFE_PAD + 14, kBoxY + 34, displayValue, 2, valueColor, (uint16_t)maxW);
+  gfxTextClipped(SAFE_PAD + 16, kBoxY + 36, displayValue, 2, valueColor, (uint16_t)maxW);
 
   if (s_step == 2) {
-    gfxDrawCard(kGenBtnX, kGenBtnY, 46, 32, 8, C_BLACK, C_BORDER_CTRL);
-    gfxTextCenter(kGenBtnY + 10, "Gen", 1, C_EMERALD, kGenBtnX + 23);
+    gfxDrawCard(kGenBtnX, kGenBtnY, 48, 32, 16, C_BLACK, C_BORDER);
+    gfxTextCenter(kGenBtnY + 10, "Gen", 1, C_EMERALD, kGenBtnX + 24);
   } else {
     kbDrawSuggestions(KB_SUGG_Y);
   }

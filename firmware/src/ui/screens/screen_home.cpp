@@ -6,9 +6,9 @@
 
 namespace {
 constexpr int16_t kGridX0 = 18;
-constexpr int16_t kGridY0 = 104;
+constexpr int16_t kGridY0 = 96;
 constexpr int16_t kTileW  = 160;
-constexpr int16_t kTileH  = 148;
+constexpr int16_t kTileH  = 146;
 constexpr int16_t kGap    = 12;
 
 constexpr int16_t kDoneX  = LCD_WIDTH - SAFE_PAD - 64;
@@ -106,8 +106,8 @@ void drawTileIcon(int16_t cx, int16_t cy, uint8_t itemIdx) {
 void drawTile(uint8_t slot, int16_t x, int16_t y, bool active) {
   uint8_t item = s_order[slot];
   uint16_t bd = active ? C_EMERALD : (s_reorder ? C_BORDER_CTRL : C_BORDER);
-  gfxDrawCard(x, y, kTileW, kTileH, 16, C_SURFACE, bd);
-  drawTileIcon(x + kTileW / 2, y + 54, item);
+  gfxDrawCard(x, y, kTileW, kTileH, R_MODAL, C_SURFACE, bd);
+  drawTileIcon(x + kTileW / 2, y + 52, item);
   gfxTextCenter(y + 98, kItems[item].label, 2, C_WHITE, x + kTileW / 2);
 }
 } // namespace
@@ -141,7 +141,7 @@ void drawHome() {
 
   gfxTextAt(SAFE_PAD, STATUS_H + 12, "Vault", 3, C_WHITE);
   if (s_reorder) {
-    gfxDrawCard(kDoneX, kDoneY, kDoneW, kDoneH, 8, C_BTN_GREEN, C_BTN_GREEN);
+    gfxDrawCard(kDoneX, kDoneY, kDoneW, kDoneH, kDoneH / 2, C_BTN_GREEN, C_BTN_GREEN);
     gfxTextCenter(kDoneY + 9, "Done", 2, C_WHITE, kDoneX + kDoneW / 2);
   } else {
     char countBuf[24];

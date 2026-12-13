@@ -3,7 +3,7 @@ title: "ColdType"
 github: "https://github.com/sahilaw22/coldtype-hw"
 description: "Offline AES-256 ESP32-S3 AMOLED pocket password manager (USB-C & BLE HID)."
 created_at: "2026-12-05"
-total_time: "14.6h"
+total_time: "16.4h"
 ---
 
 # December 5, 2026: Pinout & PlatformIO setup
@@ -97,3 +97,21 @@ A couple small things caught me while compiling: `ListItem` in PSRAM keeps thing
 ![Windows PowerShell core screens build log](docs/img/build_screens.png)
 
 **Total time spent: 2.4h**
+
+# December 13, 2026: Wi-Fi SoftAP import/export portal
+
+Added the local Wi-Fi import and export portal (`firmware/src/portal/portal_html.h`, `wifi_portal.h`, `wifi_portal.cpp`, and `firmware/src/ui/screens/screen_wifi.cpp`) so bulk Chrome/CSV imports and edits can happen from a phone browser without touching cloud sync.
+
+One key difference from an unencrypted setup showed up right away while wiring `/list` and `/export`: since `/db.bin` holds a 32-byte `VaultHeader` followed by AES-256-GCM `EncryptedRecord` blocks, reading the file directly would only stream ciphertext. Routing every endpoint through `dbIndex()`, `dbLoadRecord()`, `dbAppend()`, `dbUpdate()`, and `dbDelete()` keeps flash encrypted at rest while zeroizing temporary `PassRecord` copies right after formatting JSON/CSV chunks.
+
+To avoid browning out the 2.4 GHz radio on small LiPo packs, `wifiPortalStart()` pauses BLE (`hidBleEnd()`) while the SoftAP is live, caps TX power at `WIFI_POWER_8_5dBm`, limits `ColdType-Setup` to 1 client with fresh TRNG WPA2 credentials + a 6-digit gate code, and restores BLE when `wifiPortalStop()` exits or hits the 3-minute idle timeout. `popToLock()` also stops the SoftAP so auto-lock never leaves Wi-Fi running.
+
+Caught a couple layout details while checking the screens on the `368x448` AMOLED: consolidating the Wi-Fi credentials into one hairline-divided `#0E1013` card (`y=96..342`) with `20-24px` concentric card corners (`R_CARD`, `R_MODAL`) and full capsule pill buttons (`r = h / 2`) filled out the screen cleanly above the bottom corners (`Turn Off Wi-Fi` at `y=362..412`) with zero empty black space. Carried the same rounded-card, hairline-divider, and pill-button style across `screen_home`, `screen_list`, `screen_detail`, `screen_generator`, `screen_add`, `screen_settings`, `screen_change_pin`, `screen_devices`, `screen_pin`, `keyboard`, and `PORTAL_HTML` (`portal_preview.png`).
+
+![ColdType Wi-Fi portal screen, Verify Access gate, and Passwords portal dock showcase](docs/img/portal_preview.png)
+
+`pio run` links Wi-Fi, `DNSServer`, `WebServer`, NimBLE, TinyUSB, and `Arduino_GFX` with zero project warnings (`20.3%` RAM / `66,600 B`, `36.6%` flash / `1,152,333 B`, well inside the 3 MB app slot). Captive DNS popup and phone CSV transfers will be verified once hardware arrives.
+
+![Windows PowerShell Wi-Fi portal build log](docs/img/build_portal.png)
+
+**Total time spent: 1.8h**

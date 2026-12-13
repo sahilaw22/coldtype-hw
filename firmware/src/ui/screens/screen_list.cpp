@@ -12,15 +12,15 @@ float listVelocity = 0.0f;
 
 namespace {
 constexpr int16_t kBarY      = LIST_TOP + 8;
-constexpr int16_t kBarH      = 38;
+constexpr int16_t kBarH      = 40;
 constexpr int16_t kSearchW   = 258;
 constexpr int16_t kFavX      = SAFE_PAD + kSearchW + 8;
 constexpr int16_t kFavW      = LCD_WIDTH - SAFE_PAD - kFavX;
 constexpr int16_t kListTop   = kBarY + kBarH + 10;
-constexpr int16_t kListBot   = LCD_HEIGHT - 12;
+constexpr int16_t kListBot   = LCD_HEIGHT - 18;
 constexpr int16_t kListH     = kListBot - kListTop;
-constexpr int16_t kRowH      = 50;
-constexpr int16_t kRowStep   = 58;
+constexpr int16_t kRowH      = 52;
+constexpr int16_t kRowStep   = 60;
 
 uint16_t *s_matched    = nullptr;
 uint16_t  s_matchCount = 0;
@@ -42,15 +42,15 @@ int32_t maxScroll() {
 
 void drawListRow(int16_t y, const ListItem &item, bool pressed) {
   int16_t w = LCD_WIDTH - 2 * SAFE_PAD;
-  gfxDrawCard(SAFE_PAD, y, w, kRowH, 12, C_SURFACE, pressed ? C_EMERALD : C_BORDER);
+  gfxDrawCard(SAFE_PAD, y, w, kRowH, R_CARD, C_SURFACE, pressed ? C_EMERALD : C_BORDER);
   if (item.folder[0]) {
-    gfxTextClipped(SAFE_PAD + 14, y + 9, item.title, 2, C_WHITE, (uint16_t)(w - 44));
-    gfxTextClipped(SAFE_PAD + 14, y + 31, item.folder, 1, C_TEXT_DIM, (uint16_t)(w - 44));
+    gfxTextClipped(SAFE_PAD + 16, y + 10, item.title, 2, C_WHITE, (uint16_t)(w - 44));
+    gfxTextClipped(SAFE_PAD + 16, y + 32, item.folder, 1, C_TEXT_DIM, (uint16_t)(w - 44));
   } else {
-    gfxTextClipped(SAFE_PAD + 14, y + 17, item.title, 2, C_WHITE, (uint16_t)(w - 44));
+    gfxTextClipped(SAFE_PAD + 16, y + 18, item.title, 2, C_WHITE, (uint16_t)(w - 44));
   }
   if (item.favorite) {
-    gfxCanvas()->fillCircle(SAFE_PAD + w - 16, y + kRowH / 2, 4, C_EMERALD);
+    gfxCanvas()->fillCircle(SAFE_PAD + w - 18, y + kRowH / 2, 4, C_EMERALD);
   }
 }
 } // namespace
@@ -110,24 +110,24 @@ void drawList() {
   gfxDrawStatusBar(true, settings.bleEnabled, btConnected, usbReady);
   gfxDrawNavBar(listFavOnly ? "Favorites" : "Passwords", true);
 
-  uint16_t sBorder = s_searchOpen ? C_EMERALD : C_BORDER_CTRL;
-  gfxDrawCard(SAFE_PAD, kBarY, kSearchW, kBarH, 10, C_SURFACE, sBorder);
+  uint16_t sBorder = s_searchOpen ? C_EMERALD : C_BORDER;
+  gfxDrawCard(SAFE_PAD, kBarY, kSearchW, kBarH, kBarH / 2, C_SURFACE, sBorder);
   const char *qShow = s_query[0] ? s_query : "Search...";
   uint16_t qCol     = s_query[0] ? C_WHITE : C_TEXT_DIM;
-  gfxTextClipped(SAFE_PAD + 12, kBarY + 12, qShow, 2, qCol, kSearchW - 38);
+  gfxTextClipped(SAFE_PAD + 16, kBarY + 13, qShow, 2, qCol, kSearchW - 44);
   if (s_query[0]) {
-    gfxTextAt(SAFE_PAD + kSearchW - 20, kBarY + 12, "x", 2, C_TEXT_DIM);
+    gfxTextAt(SAFE_PAD + kSearchW - 22, kBarY + 13, "x", 2, C_TEXT_DIM);
   }
 
-  gfxDrawCard(kFavX, kBarY, kFavW, kBarH, 10, C_SURFACE, listFavOnly ? C_EMERALD : C_BORDER_CTRL);
-  gfxCanvas()->fillCircle(kFavX + 14, kBarY + kBarH / 2, 4, listFavOnly ? C_EMERALD : C_TEXT_MUTED);
-  gfxTextAt(kFavX + 24, kBarY + 15, "Fav", 1, listFavOnly ? C_WHITE : C_TEXT_DIM);
+  gfxDrawCard(kFavX, kBarY, kFavW, kBarH, kBarH / 2, C_SURFACE, listFavOnly ? C_EMERALD : C_BORDER);
+  gfxCanvas()->fillCircle(kFavX + 15, kBarY + kBarH / 2, 4, listFavOnly ? C_EMERALD : C_TEXT_MUTED);
+  gfxTextAt(kFavX + 25, kBarY + 16, "Fav", 1, listFavOnly ? C_WHITE : C_TEXT_DIM);
 
   const ListItem *idx = dbIndex();
   if (s_searchOpen) {
     int16_t pY = kBarY + kBarH + 6;
     if (s_matchCount > 0 && idx) {
-      gfxDrawCard(SAFE_PAD, pY, LCD_WIDTH - 2 * SAFE_PAD, 28, 8, C_SURFACE, C_BORDER);
+      gfxDrawCard(SAFE_PAD, pY, LCD_WIDTH - 2 * SAFE_PAD, 28, 14, C_SURFACE, C_BORDER);
       char summary[44];
       snprintf(summary, sizeof(summary), "%u found: %s",
                (unsigned)s_matchCount, idx[s_matched[0]].title);

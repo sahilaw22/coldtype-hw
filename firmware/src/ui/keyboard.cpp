@@ -9,7 +9,7 @@
 static constexpr int KB_COLS  = 6;
 static constexpr int KB_ROWS  = 5;
 static constexpr int16_t KB_KEY_W = 52;
-static constexpr int16_t KB_KEY_H = 42;
+static constexpr int16_t KB_KEY_H = 40;
 static constexpr int16_t KB_GAP   = 4;
 static constexpr int16_t KB_X0    = 18;
 
@@ -90,8 +90,8 @@ void kbSet(const char *s) {
 
 static void drawKey(int16_t x, int16_t y, const char *lbl, bool okBtn) {
   uint16_t bg = okBtn ? C_BTN_GREEN : C_SURFACE;
-  uint16_t bd = okBtn ? C_BTN_GREEN : C_BORDER_CTRL;
-  gfxDrawCard(x, y, KB_KEY_W, KB_KEY_H, 8, bg, bd);
+  uint16_t bd = okBtn ? C_BTN_GREEN : C_BORDER;
+  gfxDrawCard(x, y, KB_KEY_W, KB_KEY_H, okBtn ? (KB_KEY_H / 2) : R_KEY, bg, bd);
   if (lbl && lbl[0]) {
     uint8_t sz = (strlen(lbl) == 1) ? 2 : 1;
     int16_t ty = y + (KB_KEY_H - (sz == 2 ? 14 : 8)) / 2;
@@ -170,7 +170,7 @@ void kbDrawSuggestions(int16_t y) {
   int16_t pillW = (LCD_WIDTH - 2 * SAFE_PAD - 12) / 3;
   for (uint8_t i = 0; i < s_suggCount; i++) {
     int16_t x = SAFE_PAD + i * (pillW + 6);
-    gfxDrawCard(x, y, pillW, 30, 8, C_SURFACE, C_BORDER_CTRL);
+    gfxDrawCard(x, y, pillW, 30, 15, C_SURFACE, C_BORDER);
     gfxTextClipped(x + 8, y + 11, s_sugg[i], 1, C_TEXT_DIM, (uint16_t)(pillW - 16));
   }
 }

@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Language-C%2B%2B-00599C?logo=cplusplus&logoColor=white" alt="C++" />
 </p>
 
-> **ColdType** is an offline, AES-256 hardware password manager for the Makerfabs MaTouch ESP32-S3 1.8" AMOLED board. Pick an entry on the screen and it types your credentials over **USB-C HID** or **Bluetooth LE HID** without host software, browser extensions, or a cloud account. *(WIP: display driver, FT3168 touch, AES-256-GCM vault, isolated USB-C + BLE HID, and all core vault UI screens build cleanly; Wi-Fi import portal and on-board testing are next.)*
+> **ColdType** is an offline, AES-256 hardware password manager for the Makerfabs MaTouch ESP32-S3 1.8" AMOLED board. Pick an entry on the screen and it types your credentials over **USB-C HID** or **Bluetooth LE HID** without host software, browser extensions, or a cloud account. *(WIP: display driver, FT3168 touch, AES-256-GCM vault, isolated USB-C + BLE HID, core vault UI screens, and the Wi-Fi SoftAP import/export portal build cleanly; enclosure CAD/BOM, CI/wiring docs, and on-board testing are next.)*
 
 <p align="center">
   <img src="docs/svg/showcase.svg" alt="ColdType on-device UI preview: Lock, Vault, and Detail screens" width="100%" />
@@ -38,6 +38,7 @@ flowchart LR
     H <--> ST["Settings<br/>Reset / Brightness"]
     ST <--> DV["Devices<br/>Trusted BLE hosts"]
     ST <--> CP["Change PIN<br/>dbRekey AES vault"]
+    ST <--> WP["Wi-Fi Portal<br/>SoftAP CSV / JSON"]
 ```
 
 ---
@@ -73,6 +74,7 @@ pio run
 - **Persistent PIN backoff:** Failed attempts increment `pinf` in NVS (`30s -> 60s -> 2m -> 5m`) and re-arm the lockout timer across power cycles.
 - **Isolated dual HID & pairing gate:** `hid_usb.cpp` (TinyUSB) and `hid_ble.cpp` (NimBLE 1.4.3) compile separately behind `extern "C"` [hid_bridge.h](firmware/src/hid/hid_bridge.h) so `KEY_*` macros never collide. BLE types nothing until accepted on-device via `bleConnectGate()`, and trusted bonded hosts save to NVS (`SavedDevice`).
 - **Vault UI, 6x5 keyboard & TRNG:** All core screens share `gfx_engine` and a 4-layer 6-column on-screen keyboard with prefix autocomplete (`keyboard.cpp`). Home tiles reorder on long-press (saved to NVS), `screen_list` keeps query/favorite/scroll state across `Detail` back navigation, `screen_generator` pulls hardware randomness from `esp_random()`, and `screen_change_pin` + PIN-gated Factory Reset keep NVS and `/db.bin` in sync.
+- **Captive Wi-Fi import/export portal:** `wifi_portal` spins up an isolated 1-client SoftAP (`ColdType-Setup`) with a fresh TRNG WPA2 password and 6-digit gate code, pauses BLE while active so 2.4 GHz TX stays within battery headroom (`8.5 dBm`), serves `PORTAL_HTML` from flash, and routes Chrome/custom CSV import, edit, delete, and export through `ffat_store` so `/db.bin` stays AES-256-GCM encrypted.
 
 | File | What it does |
 |---|---|
@@ -101,4 +103,8 @@ pio run
 | [screen_settings.cpp](firmware/src/ui/screens/screen_settings.cpp) | Live BLE/USB toggles, brightness slider, HID test, About, PIN-gated Factory Reset |
 | [screen_change_pin.cpp](firmware/src/ui/screens/screen_change_pin.cpp) | 3-step current/new/confirm PIN flow triggering `dbRekey()` on `/db.bin` |
 | [screen_devices.cpp](firmware/src/ui/screens/screen_devices.cpp) | Trusted BLE device list, connect/disconnect pause, and bond removal |
+| [screen_wifi.cpp](firmware/src/ui/screens/screen_wifi.cpp) | SoftAP credential view (`ColdType-Setup`, WPA2 key, 6-digit code) and stop button |
+| [portal_html.h](firmware/src/portal/portal_html.h) | Flash-resident web UI for portal gate unlock, CRUD, and Chrome/custom CSV import |
+| [wifi_portal.h](firmware/src/portal/wifi_portal.h) | Public SoftAP lifecycle, status accessors, and idle-timeout loop interface |
+| [wifi_portal.cpp](firmware/src/portal/wifi_portal.cpp) | Captive DNS + HTTP endpoints backed by decrypted `ffat_store` helpers |
 | [main.cpp](firmware/src/main.cpp) | `pushNav` / `popNav` / `popToLock`, BLE gate, HID routing, NVS lockout |

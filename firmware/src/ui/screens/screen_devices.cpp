@@ -35,7 +35,7 @@ static void drawDevList() {
   for (uint8_t i = 0; i < savedDevCount; i++) {
     int16_t y = kRowY0 + i * (kRowH + kRowGap);
     bool conn = devIsConnected(i);
-    gfxDrawCard(SAFE_PAD, y, kBtnW, kRowH, 10, C_SURFACE, conn ? C_EMERALD : C_BORDER);
+    gfxDrawCard(SAFE_PAD, y, kBtnW, kRowH, R_CARD, C_SURFACE, conn ? C_EMERALD : C_BORDER);
     gfxTextClipped(SAFE_PAD + 14, y + (kRowH - 14) / 2,
                    savedDevs[i].name, 2, C_WHITE, kBtnW - 96);
     if (conn) {
@@ -59,11 +59,11 @@ static void drawDevCard() {
   gfxTextCenter(y, stateTxt, 2, conn ? C_EMERALD : C_TEXT_DIM);
 
   uint16_t btnFill = conn ? C_SURFACE : C_BTN_GREEN;
-  uint16_t btnEdge = conn ? C_BORDER_CTRL : C_BTN_GREEN;
-  gfxDrawCard(SAFE_PAD, kBtnY1, kBtnW, kBtnH, 12, btnFill, btnEdge);
+  uint16_t btnEdge = conn ? C_BORDER : C_BTN_GREEN;
+  gfxDrawCard(SAFE_PAD, kBtnY1, kBtnW, kBtnH, kBtnH / 2, btnFill, btnEdge);
   gfxTextCenter(kBtnY1 + kBtnH / 2 - 8, conn ? "DISCONNECT" : "CONNECT", 2, C_WHITE);
 
-  gfxDrawCard(SAFE_PAD, kBtnY2, kBtnW, kBtnH, 12, C_BTN_RED, C_BTN_RED);
+  gfxDrawCard(SAFE_PAD, kBtnY2, kBtnW, kBtnH, kBtnH / 2, C_BTN_RED, C_BTN_RED);
   gfxTextCenter(kBtnY2 + kBtnH / 2 - 8, "FORGET", 2, C_WHITE);
 }
 

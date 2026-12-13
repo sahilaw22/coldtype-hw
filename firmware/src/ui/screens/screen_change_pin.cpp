@@ -7,10 +7,10 @@
 
 namespace {
 constexpr int16_t kPadW  = 86;
-constexpr int16_t kPadH  = 52;
-constexpr int16_t kPadG  = 10;
+constexpr int16_t kPadH  = 48;
+constexpr int16_t kPadG  = 8;
 constexpr int16_t kPadX0 = (LCD_WIDTH - (3 * kPadW + 2 * kPadG)) / 2;
-constexpr int16_t kPadY0 = 186;
+constexpr int16_t kPadY0 = 174;
 
 const char *const kKeys[12] = {
   "1", "2", "3", "4", "5", "6", "7", "8", "9", "<", "0", "OK"
@@ -132,8 +132,8 @@ void drawChangePin() {
     int16_t y = kPadY0 + (i / 3) * (kPadH + kPadG);
     bool isOk = (i == 11);
     uint16_t bg = isOk ? C_BTN_GREEN : C_SURFACE;
-    uint16_t bd = isOk ? C_BTN_GREEN : C_BORDER_CTRL;
-    gfxDrawCard(x, y, kPadW, kPadH, 10, bg, bd);
+    uint16_t bd = isOk ? C_BTN_GREEN : C_BORDER;
+    gfxDrawCard(x, y, kPadW, kPadH, isOk ? (kPadH / 2) : 16, bg, bd);
     gfxTextCenter(y + (kPadH - 14) / 2, kKeys[i], 2, C_WHITE, x + kPadW / 2);
   }
   gfxFlush();

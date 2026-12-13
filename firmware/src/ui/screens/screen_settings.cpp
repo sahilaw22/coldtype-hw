@@ -3,6 +3,7 @@
 #include "gfx_engine.h"
 #include "keyboard.h"
 #include "hid/hid_bridge.h"
+#include "../../portal/wifi_portal.h"
 #include "crypto/aes_vault.h"
 #include "storage/ffat_store.h"
 #include <FFat.h>
@@ -14,7 +15,7 @@ namespace {
 constexpr int16_t kRowH    = 50;
 constexpr int16_t kRowStep = 58;
 constexpr int16_t kTopY    = LIST_TOP + 8;
-constexpr int16_t kBotY    = LCD_HEIGHT - 14;
+constexpr int16_t kBotY    = LCD_HEIGHT - 22;
 constexpr int16_t kViewH   = kBotY - kTopY;
 constexpr int16_t kRowW    = LCD_WIDTH - 2 * SAFE_PAD;
 constexpr uint8_t kNumRows = 12;
@@ -34,10 +35,10 @@ uint8_t s_pinLen    = 0;
 bool    s_pinBad    = false;
 
 constexpr int16_t kPadW  = 86;
-constexpr int16_t kPadH  = 50;
-constexpr int16_t kPadG  = 10;
+constexpr int16_t kPadH  = 48;
+constexpr int16_t kPadG  = 8;
 constexpr int16_t kPadX0 = (LCD_WIDTH - (3 * kPadW + 2 * kPadG)) / 2;
-constexpr int16_t kPadY0 = 188;
+constexpr int16_t kPadY0 = 174;
 
 const char *const kResetKeys[12] = {
   "1", "2", "3", "4", "5", "6", "7", "8", "9", "<", "0", ""
@@ -49,37 +50,37 @@ int32_t maxScroll() {
 }
 
 void drawRowToggle(int16_t y, const char *label, bool on) {
-  gfxDrawCard(SAFE_PAD, y, kRowW, kRowH, 12, C_SURFACE, C_BORDER);
-  gfxTextAt(SAFE_PAD + 14, y + 17, label, 2, C_WHITE);
+  gfxDrawCard(SAFE_PAD, y, kRowW, kRowH, R_CARD, C_SURFACE, C_BORDER);
+  gfxTextAt(SAFE_PAD + 16, y + 17, label, 2, C_WHITE);
   gfxDrawCard(LCD_WIDTH - SAFE_PAD - 64, y + 11, 52, 28, 14,
-              on ? C_BTN_GREEN : C_BLACK, on ? C_BTN_GREEN : C_BORDER_CTRL);
+              on ? C_BTN_GREEN : C_BLACK, on ? C_BTN_GREEN : C_BORDER);
   gfxTextCenter(y + 18, on ? "ON" : "OFF", 1, on ? C_WHITE : C_TEXT_DIM,
                 LCD_WIDTH - SAFE_PAD - 38);
 }
 
 void drawRowVal(int16_t y, const char *label, const char *val, bool danger = false) {
-  gfxDrawCard(SAFE_PAD, y, kRowW, kRowH, 12, C_SURFACE, danger ? C_BTN_RED : C_BORDER);
-  gfxTextAt(SAFE_PAD + 14, y + 17, label, 2, danger ? C_ERROR : C_WHITE);
+  gfxDrawCard(SAFE_PAD, y, kRowW, kRowH, R_CARD, C_SURFACE, danger ? C_BTN_RED : C_BORDER);
+  gfxTextAt(SAFE_PAD + 16, y + 17, label, 2, danger ? C_ERROR : C_WHITE);
   if (val && val[0]) {
     int16_t vw = (int16_t)strlen(val) * 6;
-    gfxTextAt(LCD_WIDTH - SAFE_PAD - 14 - vw, y + 21, val, 1, C_TEXT_DIM);
+    gfxTextAt(LCD_WIDTH - SAFE_PAD - 16 - vw, y + 21, val, 1, C_TEXT_DIM);
   }
 }
 
 void drawAboutView() {
-  gfxDrawNavBar("About ColdType", true);
-  gfxDrawCard(SAFE_PAD, LIST_TOP + 16, kRowW, 186, 14, C_SURFACE, C_BORDER);
-  gfxTextAt(SAFE_PAD + 16, LIST_TOP + 34, "ColdType ESP32-S3", 2, C_WHITE);
+  gfxDrawNavBar("Device Info", true);
+  gfxDrawCard(SAFE_PAD, LIST_TOP + 20, kRowW, 214, R_MODAL, C_SURFACE, C_BORDER);
+  gfxTextAt(SAFE_PAD + 18, LIST_TOP + 42, "ESP32-S3-R8 Vault", 2, C_WHITE);
 
   char line[48];
   snprintf(line, sizeof(line), "Vault: %u / %u entries", (unsigned)dbCount(), (unsigned)MAX_PASSWORDS);
-  gfxTextAt(SAFE_PAD + 16, LIST_TOP + 70, line, 1, C_TEXT_DIM);
+  gfxTextAt(SAFE_PAD + 18, LIST_TOP + 82, line, 1, C_TEXT_DIM);
   snprintf(line, sizeof(line), "PSRAM free: %lu KB", (unsigned long)(ESP.getFreePsram() / 1024UL));
-  gfxTextAt(SAFE_PAD + 16, LIST_TOP + 94, line, 1, C_TEXT_DIM);
+  gfxTextAt(SAFE_PAD + 18, LIST_TOP + 108, line, 1, C_TEXT_DIM);
   snprintf(line, sizeof(line), "FFat free: %lu KB", (unsigned long)(FFat.freeBytes() / 1024UL));
-  gfxTextAt(SAFE_PAD + 16, LIST_TOP + 118, line, 1, C_TEXT_DIM);
-  gfxTextAt(SAFE_PAD + 16, LIST_TOP + 146, "PBKDF2-SHA256 + AES-256-GCM", 1, C_EMERALD);
-  gfxTextCenter(LCD_HEIGHT - 44, "Tap anywhere to return", 1, C_TEXT_MUTED);
+  gfxTextAt(SAFE_PAD + 18, LIST_TOP + 134, line, 1, C_TEXT_DIM);
+  gfxTextAt(SAFE_PAD + 18, LIST_TOP + 168, "PBKDF2-SHA256 + AES-256-GCM", 1, C_EMERALD);
+  gfxTextCenter(LCD_HEIGHT - 56, "Tap anywhere to return", 1, C_TEXT_DIM);
 }
 
 void drawHidTestView() {
@@ -87,16 +88,16 @@ void drawHidTestView() {
   bool usbOk = settings.usbHidEnabled && hidUsbCompiled() && hidUsbMounted();
   bool bleOk = settings.bleEnabled && hidBleCompiled() && hidBleConnected() && bleAuthorized;
 
-  gfxDrawCard(SAFE_PAD, LIST_TOP + 18, kRowW, 138, 14, C_SURFACE, C_BORDER);
+  gfxDrawCard(SAFE_PAD, LIST_TOP + 20, kRowW, 176, R_MODAL, C_SURFACE, C_BORDER);
   char l1[40], l2[40];
   snprintf(l1, sizeof(l1), "USB-C HID: %s", usbOk ? "READY" : "NOT MOUNTED");
   snprintf(l2, sizeof(l2), "BLE HID:   %s", bleOk ? "READY" : "NOT LINKED");
-  gfxTextAt(SAFE_PAD + 16, LIST_TOP + 40, l1, 2, usbOk ? C_EMERALD : C_TEXT_DIM);
-  gfxTextAt(SAFE_PAD + 16, LIST_TOP + 74, l2, 2, bleOk ? C_EMERALD : C_TEXT_DIM);
-  gfxTextAt(SAFE_PAD + 16, LIST_TOP + 114, "Focus a text box on host first.", 1, C_TEXT_DIM);
+  gfxTextAt(SAFE_PAD + 18, LIST_TOP + 48, l1, 2, usbOk ? C_EMERALD : C_TEXT_DIM);
+  gfxTextAt(SAFE_PAD + 18, LIST_TOP + 88, l2, 2, bleOk ? C_EMERALD : C_TEXT_DIM);
+  gfxTextAt(SAFE_PAD + 18, LIST_TOP + 138, "Focus a text box on host first.", 1, C_TEXT_DIM);
 
-  gfxDrawCard(SAFE_PAD, LIST_TOP + 178, kRowW, 54, 12, C_BTN_GREEN, C_BTN_GREEN);
-  gfxTextCenter(LIST_TOP + 197, "Send Test String", 2, C_WHITE);
+  gfxDrawCard(SAFE_PAD, LIST_TOP + 218, kRowW, 52, 26, C_BTN_GREEN, C_BTN_GREEN);
+  gfxTextCenter(LIST_TOP + 236, "Send Test String", 2, C_WHITE);
 }
 
 void drawResetPinView() {
@@ -114,26 +115,26 @@ void drawResetPinView() {
     if (i == 11) continue;
     int16_t x = kPadX0 + (i % 3) * (kPadW + kPadG);
     int16_t y = kPadY0 + (i / 3) * (kPadH + kPadG);
-    gfxDrawCard(x, y, kPadW, kPadH, 10, C_SURFACE, C_BORDER_CTRL);
+    gfxDrawCard(x, y, kPadW, kPadH, 16, C_SURFACE, C_BORDER);
     gfxTextCenter(y + 18, kResetKeys[i], 2, C_WHITE, x + kPadW / 2);
   }
 }
 
 void drawResetConfirmView() {
   gfxDrawNavBar("Factory Reset", true);
-  gfxDrawCard(SAFE_PAD, LIST_TOP + 24, kRowW, 148, 14, C_SURFACE, C_BTN_RED);
-  gfxTextCenter(LIST_TOP + 48, "Erase all passwords?", 2, C_WHITE);
-  gfxTextCenter(LIST_TOP + 86, "Formats FFat & wipes NVS.", 1, C_TEXT_DIM);
-  gfxTextCenter(LIST_TOP + 108, "This cannot be undone.", 1, C_TEXT_DIM);
+  gfxDrawCard(SAFE_PAD, LIST_TOP + 26, kRowW, 176, R_MODAL, C_SURFACE, C_BTN_RED);
+  gfxTextCenter(LIST_TOP + 58, "Erase all passwords?", 2, C_WHITE);
+  gfxTextCenter(LIST_TOP + 100, "Formats FFat & wipes NVS.", 1, C_TEXT_DIM);
+  gfxTextCenter(LIST_TOP + 124, "This cannot be undone.", 1, C_TEXT_DIM);
 
   int16_t halfW = (kRowW - 12) / 2;
-  int16_t by = LIST_TOP + 198;
-  gfxDrawCard(SAFE_PAD, by, halfW, 52, 12, C_SURFACE, C_BORDER_CTRL);
-  gfxTextCenter(by + 18, "Cancel", 2, C_WHITE, SAFE_PAD + halfW / 2);
+  int16_t by = LIST_TOP + 226;
+  gfxDrawCard(SAFE_PAD, by, halfW, 50, 25, C_SURFACE, C_BORDER);
+  gfxTextCenter(by + 17, "Cancel", 2, C_WHITE, SAFE_PAD + halfW / 2);
 
   int16_t rx = SAFE_PAD + halfW + 12;
-  gfxDrawCard(rx, by, halfW, 52, 12, C_BTN_RED, C_BTN_RED);
-  gfxTextCenter(by + 18, "Erase", 2, C_WHITE, rx + halfW / 2);
+  gfxDrawCard(rx, by, halfW, 50, 25, C_BTN_RED, C_BTN_RED);
+  gfxTextCenter(by + 17, "Erase", 2, C_WHITE, rx + halfW / 2);
 }
 
 void wipeDevice() {
@@ -209,7 +210,7 @@ void drawSettings() {
       case 3: drawRowToggle(y, "Android @ Fix", settings.androidFix); break;
       case 4: drawRowVal(y, "Auto-Lock", lockTxt); break;
       case 5: {
-        gfxDrawCard(SAFE_PAD, y, kRowW, kRowH, 12, C_SURFACE, C_BORDER);
+        gfxDrawCard(SAFE_PAD, y, kRowW, kRowH, R_CARD, C_SURFACE, C_BORDER);
         gfxTextAt(SAFE_PAD + 14, y + 17, "Brightness", 2, C_WHITE);
         int16_t bx = SAFE_PAD + 166;
         int16_t bw = kRowW - 182;
@@ -222,8 +223,8 @@ void drawSettings() {
       }
       case 6:  drawRowVal(y, "Change PIN", ">"); break;
       case 7:  drawRowVal(y, "Test HID Typing", ">"); break;
-      case 8:  drawRowVal(y, "Wi-Fi Import", "Coming soon"); break;
-      case 9:  drawRowVal(y, "About ColdType", ">"); break;
+      case 8:  drawRowVal(y, "Wi-Fi Import", ">"); break;
+      case 9:  drawRowVal(y, "Device Info", ">"); break;
       case 10: drawRowVal(y, "Lock Vault", ">"); break;
       case 11: drawRowVal(y, "Factory Reset", nullptr, true); break;
       default: break;
@@ -250,7 +251,7 @@ void onTapSettings(int16_t tx, int16_t ty) {
   }
 
   if (s_view == VIEW_HID_TEST) {
-    if (ty >= LIST_TOP + 178 && ty < LIST_TOP + 232 &&
+    if (ty >= LIST_TOP + 218 && ty < LIST_TOP + 270 &&
         tx >= SAFE_PAD && tx < SAFE_PAD + kRowW) {
       typeViaHID("ColdType HID ready\n");
     }
@@ -290,8 +291,8 @@ void onTapSettings(int16_t tx, int16_t ty) {
 
   if (s_view == VIEW_RESET_CONFIRM) {
     int16_t halfW = (kRowW - 12) / 2;
-    int16_t by = LIST_TOP + 198;
-    if (ty >= by && ty < by + 52) {
+    int16_t by = LIST_TOP + 226;
+    if (ty >= by && ty < by + 50) {
       if (tx >= SAFE_PAD && tx < SAFE_PAD + halfW) {
         s_view = VIEW_LIST;
         drawSettings();
@@ -366,7 +367,8 @@ void onTapSettings(int16_t tx, int16_t ty) {
       drawSettings();
       break;
     case 8:
-      // TODO: implement Wi-Fi import portal in next milestone
+      wifiPortalStart();
+      pushNav(SCR_WIFI);
       break;
     case 9:
       s_view = VIEW_ABOUT;

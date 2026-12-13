@@ -14,10 +14,10 @@ static const uint8_t KEY_BS = 9;
 static const uint8_t KEY_OK = 11;
 
 static const int16_t PK_W  = 96;
-static const int16_t PK_H  = 60;
+static const int16_t PK_H  = 54;
 static const int16_t PK_G  = 8;
 static const int16_t PK_X0 = (LCD_WIDTH - (3 * PK_W + 2 * PK_G)) / 2;
-static const int16_t PK_Y0 = 172;
+static const int16_t PK_Y0 = 170;
 
 static char    pinEntry[5]  = {0};
 static uint8_t pinLen       = 0;
@@ -54,8 +54,8 @@ static void drawPinKey(uint8_t idx) {
   bool isOK = (idx == KEY_OK);
 
   uint16_t bg     = isOK ? C_EMERALD : C_SURFACE;
-  uint16_t border = isOK ? C_EMERALD : C_BORDER_CTRL;
-  gfxDrawCard(x, y, PK_W, PK_H, 14, bg, border);
+  uint16_t border = isOK ? C_EMERALD : C_BORDER;
+  gfxDrawCard(x, y, PK_W, PK_H, isOK ? (PK_H / 2) : 16, bg, border);
 
   int16_t cx = x + PK_W / 2;
   int16_t cy = y + PK_H / 2;

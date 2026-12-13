@@ -10,6 +10,7 @@
 #include "crypto/aes_vault.h"
 #include "storage/ffat_store.h"
 #include "hid/hid_bridge.h"
+#include "portal/wifi_portal.h"
 
 UserSettings settings = { 140, false, true, "1234", 30, false };
 bool         btConnected      = false;
@@ -183,7 +184,7 @@ static void showHidNotReadyModal() {
 
   gfxClear(C_BLACK);
   gfxDrawStatusBar(true, settings.bleEnabled, btConnected, usbReady);
-  gfxDrawCard(SAFE_PAD, LIST_TOP + 36, LCD_WIDTH - 2 * SAFE_PAD, 148, 14, C_SURFACE, C_BORDER_CTRL);
+  gfxDrawCard(SAFE_PAD, LIST_TOP + 36, LCD_WIDTH - 2 * SAFE_PAD, 156, R_MODAL, C_SURFACE, C_BORDER);
   gfxTextCenter(LIST_TOP + 62, "HID not ready", 2, C_WHITE);
   gfxTextCenter(LIST_TOP + 100, line1, 1, C_TEXT_DIM);
   gfxTextCenter(LIST_TOP + 118, line2, 1, C_TEXT_DIM);
@@ -249,13 +250,13 @@ void bleConnectGate() {
   snprintf(line, sizeof(line), "Peer: %s", addr);
   gfxTextCenter(STATUS_H + 92, line, 1, C_EMERALD);
 
-  gfxDrawCard(bx, y1, bw, bh, 12, C_BTN_GREEN, C_BTN_GREEN);
+  gfxDrawCard(bx, y1, bw, bh, bh / 2, C_BTN_GREEN, C_BTN_GREEN);
   gfxTextCenter(y1 + bh / 2 - 8, "ACCEPT", 2, C_WHITE);
 
-  gfxDrawCard(bx, y2, bw, bh, 12, C_SURFACE, C_BORDER_CTRL);
+  gfxDrawCard(bx, y2, bw, bh, bh / 2, C_SURFACE, C_BORDER);
   gfxTextCenter(y2 + bh / 2 - 8, "REJECT", 2, C_WHITE);
 
-  gfxDrawCard(bx, y3, bw, bh, 12, C_BTN_RED, C_BTN_RED);
+  gfxDrawCard(bx, y3, bw, bh, bh / 2, C_BTN_RED, C_BTN_RED);
   gfxTextCenter(y3 + bh / 2 - 8, "BLOCK 5 MIN", 2, C_WHITE);
   gfxFlush();
 
@@ -427,6 +428,7 @@ void drawAll() {
     case SCR_SETTINGS:   drawSettings();  break;
     case SCR_CHANGE_PIN: drawChangePin(); break;
     case SCR_DEVICES:    drawDevices();   break;
+    case SCR_WIFI:       drawWifi();      break;
     default:             drawLock();      break;
   }
 }
@@ -466,6 +468,7 @@ void popNav() {
 }
 
 void popToLock() {
+  wifiPortalStop();
   homeExitReorder();
   detailClear();
   addClear();
@@ -491,6 +494,7 @@ static void dispatchTap(int16_t tx, int16_t ty) {
     case SCR_SETTINGS:   onTapSettings(tx, ty);  break;
     case SCR_CHANGE_PIN: onTapChangePin(tx, ty); break;
     case SCR_DEVICES:    onTapDevices(tx, ty);   break;
+    case SCR_WIFI:       onTapWifi(tx, ty);      break;
     default: break;
   }
 }
@@ -585,6 +589,7 @@ void loop() {
   uint32_t now = millis();
   if (current == SCR_PIN) pinTick();
   bleTick();
+  if (wifiPortalLoop() && current == SCR_WIFI && !screenOff) drawWifi();
 
   static bool btnLast = HIGH;
   static uint32_t btnEdgeMs = 0;
