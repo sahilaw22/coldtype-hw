@@ -3,7 +3,7 @@ title: "ColdType"
 github: "https://github.com/sahilaw22/coldtype-hw"
 description: "Offline AES-256 ESP32-S3 AMOLED pocket password manager (USB-C & BLE HID)."
 created_at: "2026-12-05"
-total_time: "16.4h"
+total_time: "20.0h"
 ---
 
 # December 5, 2026: Pinout & PlatformIO setup
@@ -115,3 +115,21 @@ Caught a couple layout details while checking the screens on the `368x448` AMOLE
 ![Windows PowerShell Wi-Fi portal build log](docs/img/build_portal.png)
 
 **Total time spent: 1.8h**
+
+# December 14, 2026: 3D enclosure CAD & hardware BOM
+
+Finished packaging the pocket enclosure CAD assembly (`cad/coldtype_case.step` + 5 STL parts under `cad/stl/`) and verified all part pricing and links in `bom.csv`.
+
+Checked the STL mesh dimensions directly before locking the split case dimensions: `top_cover.stl` (`45.5 x 58.5 x 10.0 mm`, `7.00 cm3`) and `bottom_plate.stl` (`45.5 x 58.5 x 7.0 mm`, `9.14 cm3`) join cleanly around `mid_plate.stl` (`43.5 x 47.45 x 3.8 mm`, `1.64 cm3`) using `4x M2 x 8 mm` countersunk screws from the bottom face. The lower recess measures `26.8 x 40.3 x 6.0 mm`, leaving plenty of room for a 150-250 mAh 3.7 V LiPo pack + 1.25 mm 2-pin pigtail, while `power_switch.stl` (`8.94 x 6.50 x 8.54 mm`) and `key_button.stl` (`6.90 x 3.80 x 3.00 mm`) bring the onboard `SW1` slide switch and `SW2` user button out flush with the bezel.
+
+![ColdType full 3D enclosure model and fit specs](docs/img/model_render.png)
+
+![ColdType assembled and exploded enclosure stack](docs/img/cad_exploded.png)
+
+Laid out all 5 printable STLs flat on a single 0.2 mm Black PLA build plate (`17.96 cm3` total, ~25 g with skirt/brim, ~1h 18m print time without supports).
+
+![ColdType 0.2 mm PLA slicer preview](docs/img/slicer_preview.png)
+
+Put together the full `bom.csv` with direct vendor links: MaTouch ESP32-S3 AMOLED (`$21.90`), 3.7 V 150 mAh LiPo (`$5.95`), 1.25 mm JST pigtail (`$0.75`), 4x M2 screws (`$0.75`), pro-rated Black PLA (`$0.25`), USB-C data cable (`$4.95`), plus `$12.00` shipping for a **`$46.55 USD`** total (inside the `$50` Fabricate Tier 4 limit). Will print the shell and test real board/battery fit once grant hardware arrives.
+
+**Total time spent: 3.6h**

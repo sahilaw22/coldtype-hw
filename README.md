@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Language-C%2B%2B-00599C?logo=cplusplus&logoColor=white" alt="C++" />
 </p>
 
-> **ColdType** is an offline, AES-256 hardware password manager for the Makerfabs MaTouch ESP32-S3 1.8" AMOLED board. Pick an entry on the screen and it types your credentials over **USB-C HID** or **Bluetooth LE HID** without host software, browser extensions, or a cloud account. *(WIP: display driver, FT3168 touch, AES-256-GCM vault, isolated USB-C + BLE HID, core vault UI screens, and the Wi-Fi SoftAP import/export portal build cleanly; enclosure CAD/BOM, CI/wiring docs, and on-board testing are next.)*
+> **ColdType** is an offline, AES-256 hardware password manager for the Makerfabs MaTouch ESP32-S3 1.8" AMOLED board. Pick an entry on the screen and it types your credentials over **USB-C HID** or **Bluetooth LE HID** without host software, browser extensions, or a cloud account. *(WIP: firmware, 3D enclosure CAD/STLs, and BOM are complete; CI build check, wiring docs, and on-board hardware tests are next.)*
 
 <p align="center">
   <img src="docs/svg/showcase.svg" alt="ColdType on-device UI preview: Lock, Vault, and Detail screens" width="100%" />
@@ -51,6 +51,19 @@ flowchart LR
 | **Display** | 1.8" SH8601 AMOLED (`368 × 448` over QSPI) |
 | **Touch** | FT3168 capacitive touch (`I2C`, `0x38`) |
 | **I/O & Power** | WS2812 RGB LED (`GPIO 3`), User button (`GPIO 8`), Boot (`GPIO 0`), USB-C OTG, 3.7 V LiPo |
+
+---
+
+## Enclosure & BOM
+
+- **Outer shell:** `45.5 × 58.5 × 17.0 mm` split PLA enclosure (`10.0 mm` bezel top, `7.0 mm` base) secured by `4× M2 × 8 mm` countersunk screws from underneath.
+- **Internal clearances:** `43.5 × 47.45 × 3.8 mm` mid-frame board mount, `26.8 × 40.3 × 6.0 mm` lower LiPo pocket, plus printed `SW1` power slider and `SW2` user button actuators.
+- **Print volume & BOM:** `5` STL parts in [cad/stl/](cad/stl/) plus full assembly [coldtype_case.step](cad/coldtype_case.step) (`17.96 cm³` / ~25 g PLA at `0.2 mm` layer height). Total cost in [bom.csv](bom.csv) is **`$46.55 USD`** including shipping.
+
+<p align="center">
+  <img src="docs/img/model_render.png" alt="ColdType 3D enclosure render and dimensions" width="49%" />
+  <img src="docs/img/cad_exploded.png" alt="ColdType assembled and exploded 3D enclosure stack" width="49%" />
+</p>
 
 ---
 
@@ -100,7 +113,7 @@ pio run
 | [screen_detail.cpp](firmware/src/ui/screens/screen_detail.cpp) | Username/password reveal & type, one-tap `Auto-Login`, `Edit`, and `Delete` modal |
 | [screen_generator.cpp](firmware/src/ui/screens/screen_generator.cpp) | Hardware `esp_random()` password generator with length and charset toggles |
 | [screen_add.cpp](firmware/src/ui/screens/screen_add.cpp) | 5-step Add/Edit entry form with TRNG `Gen` shortcut and validation |
-| [screen_settings.cpp](firmware/src/ui/screens/screen_settings.cpp) | Live BLE/USB toggles, brightness slider, HID test, About, PIN-gated Factory Reset |
+| [screen_settings.cpp](firmware/src/ui/screens/screen_settings.cpp) | Live BLE/USB toggles, brightness slider, HID test, Device Info, PIN-gated Reset |
 | [screen_change_pin.cpp](firmware/src/ui/screens/screen_change_pin.cpp) | 3-step current/new/confirm PIN flow triggering `dbRekey()` on `/db.bin` |
 | [screen_devices.cpp](firmware/src/ui/screens/screen_devices.cpp) | Trusted BLE device list, connect/disconnect pause, and bond removal |
 | [screen_wifi.cpp](firmware/src/ui/screens/screen_wifi.cpp) | SoftAP credential view (`ColdType-Setup`, WPA2 key, 6-digit code) and stop button |

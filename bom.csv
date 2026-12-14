@@ -1,0 +1,9 @@
+Part,Qty,Unit Price (USD),Total (USD),Vendor,Link,Notes
+"MaTouch ESP32-S3 AMOLED 1.8"" FT3168 (SKU: MTEA18FT)",1,21.90,21.90,Makerfabs,https://www.makerfabs.com/matouch-esp32-s3-amoled-with-touch-1-8-ft3168.html,"ESP32-S3-R8 (16MB Flash / 8MB OPI PSRAM), SH8601 QSPI AMOLED, FT3168 touch, TP4054 charger, SW1/SW2. India option: Fab.to.Lab (~$29.81)"
+"3.7V 150mAh LiPo Battery (19.75 x 26.02 x 3.8 mm)",1,5.95,5.95,Adafruit,https://www.adafruit.com/product/1317,"Fits 26.8 x 40.3 x 6 mm lower case recess (India option: Robu WLY602025 250mAh ~$1.68)"
+"1.25mm Pitch 2-Pin Connector Pigtail Cable (20cm)",1,0.75,0.75,Adafruit,https://www.adafruit.com/product/4922,"Matches MaTouch J4 1.25mm LiPo socket; verify red (+) / black (-) polarity against V1.0 schematic"
+"M2 x 8mm SS 304 Countersunk Screws (Pack of 25)",1,0.75,0.75,Robu.in,https://robu.in/product/easymech-ss-304-m2x8mm-csk-countersunk-philips-head-bolt-25pcs/,"INR 69 (~$0.75 at 92.55 INR/USD); 4 screws hold bottom plate to mid frame, rest spares"
+"Black PLA 1.75mm Filament (~25g pro-rated from 1kg spool)",1,0.25,0.25,Robu.in,https://robu.in/product/pro-range-pla-filament-1-75mm-1-kg-spool-black/,"1kg spool INR 649 (~$7.01); 5 printed parts total 17.96 cm3 (~25g with supports/brim)"
+"USB-A to USB-C Data/Sync Cable (1m)",1,4.95,4.95,Adafruit,https://www.adafruit.com/product/4474,"Required for flashing firmware and wired USB-C HID typing"
+"Shipping (Makerfabs Registered Airmail + Local Courier)",1,12.00,12.00,Makerfabs / Local,https://www.makerfabs.com/matouch-esp32-s3-amoled-with-touch-1-8-ft3168.html,"Estimated international + domestic shipping total"
+"Total including shipping",,,,USD,46.55,"Qualifies under Fabricate Tier 4 ($50 USD cap / 100 Scraps)"
