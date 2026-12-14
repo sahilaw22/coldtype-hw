@@ -118,7 +118,7 @@ Caught a couple layout details while checking the screens on the `368x448` AMOLE
 
 # December 14, 2026: 3D enclosure CAD & hardware BOM
 
-Finished packaging the pocket enclosure CAD assembly (`cad/coldtype_case.step` + 5 STL parts under `cad/stl/`) and verified all part pricing and links in `bom.csv`.
+Finished packaging the pocket enclosure CAD assembly (`cad/coldtype_case.step`, public [Onshape document](https://cad.onshape.com/documents/3bb1aa8a78c122d8775f7df3/w/c6e5dbbab6c06b1d743d8747/e/15910ca2393a619dcce78f0f), and 5 STL parts under `cad/stl/`) and verified all part pricing and links in `bom.csv`.
 
 Checked the STL mesh dimensions directly before locking the split case dimensions: `top_cover.stl` (`45.5 x 58.5 x 10.0 mm`, `7.00 cm3`) and `bottom_plate.stl` (`45.5 x 58.5 x 7.0 mm`, `9.14 cm3`) join cleanly around `mid_plate.stl` (`43.5 x 47.45 x 3.8 mm`, `1.64 cm3`) using `4x M2 x 8 mm` countersunk screws from the bottom face. The lower recess measures `26.8 x 40.3 x 6.0 mm`, leaving plenty of room for a 150-250 mAh 3.7 V LiPo pack + 1.25 mm 2-pin pigtail, while `power_switch.stl` (`8.94 x 6.50 x 8.54 mm`) and `key_button.stl` (`6.90 x 3.80 x 3.00 mm`) bring the onboard `SW1` slide switch and `SW2` user button out flush with the bezel.
 

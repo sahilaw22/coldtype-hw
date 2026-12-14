@@ -97,7 +97,7 @@ flowchart LR
 
 - **Outer shell:** `45.5 × 58.5 × 17.0 mm` split PLA enclosure (`10.0 mm` bezel top, `7.0 mm` base) held together by `4× M2 × 8 mm` countersunk screws from the bottom.
 - **Fit & buttons:** `43.5 × 47.45 × 3.8 mm` mid-frame board mount, `26.8 × 40.3 × 6.0 mm` lower pocket for a `150-250 mAh` LiPo, plus printed `SW1` slider and `SW2` button actuators.
-- **Print & BOM:** `5` STL parts in [cad/stl/](cad/stl/) plus full STEP assembly [coldtype_case.step](cad/coldtype_case.step) (`17.96 cm³` / ~25 g PLA at `0.2 mm` layer height). Total BOM cost in [bom.csv](bom.csv) is **`$46.55 USD`** with shipping.
+- **Print & BOM:** `5` STL parts in [cad/stl/](cad/stl/), full STEP assembly [coldtype_case.step](cad/coldtype_case.step) (includes MaTouch PCB, `3.7 V` LiPo, and shell solids), and public [Onshape CAD source](https://cad.onshape.com/documents/3bb1aa8a78c122d8775f7df3/w/c6e5dbbab6c06b1d743d8747/e/15910ca2393a619dcce78f0f) (`17.96 cm³` / ~25 g PLA at `0.2 mm` layer height). Total BOM cost in [bom.csv](bom.csv) is **`$46.55 USD`** with shipping.
 
 <p align="center">
   <img src="docs/img/model_render.png" alt="ColdType 3D enclosure render and dimensions" width="49%" />
