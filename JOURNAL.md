@@ -8,7 +8,7 @@ total_time: "20.0h"
 
 # December 5, 2026: Pinout & PlatformIO setup
 
-Dont have the board on my desk yet since im doing the design review first before ordering parts with the Fabricate grant. Today I went through the Makerfabs MaTouch V1.0 scematic, wrote down the pins, and got PlatformIO compileing for ESP32-S3.
+Dont have the board on my desk yet since im finishing up the firmware, 3D case, and BOM first before ordering parts with the Fabricate grant. Today I went through the Makerfabs MaTouch V1.0 scematic, wrote down the pins, and got PlatformIO compileing for ESP32-S3.
 
 Couple things from the schematic were easy to miss when setting up `firmware/include/pin_config.h`:
 
@@ -130,6 +130,10 @@ Laid out all 5 printable STLs flat on a single 0.2 mm Black PLA build plate (`17
 
 ![ColdType 0.2 mm PLA slicer preview](docs/img/slicer_preview.png)
 
-Put together the full `bom.csv` with direct vendor links: MaTouch ESP32-S3 AMOLED (`$21.90`), 3.7 V 150 mAh LiPo (`$5.95`), 1.25 mm JST pigtail (`$0.75`), 4x M2 screws (`$0.75`), pro-rated Black PLA (`$0.25`), USB-C data cable (`$4.95`), plus `$12.00` shipping for a **`$46.55 USD`** total (inside the `$50` Fabricate Tier 4 limit). Will print the shell and test real board/battery fit once grant hardware arrives.
+Put together the full `bom.csv` with direct vendor links: MaTouch ESP32-S3 AMOLED (`$21.90`), 3.7 V 150 mAh LiPo (`$5.95`), 1.25 mm JST pigtail (`$0.75`), 4x M2 screws (`$0.75`), pro-rated Black PLA (`$0.25`), USB-C data cable (`$4.95`), plus `$12.00` shipping for a **`$46.55 USD`** total.
+
+Also mapped out the off-board power connection (`docs/img/wiring_diagram.svg` checked cleanly in headless Chrome): the 3.7 V LiPo plugs straight into MaTouch `J4` over a 1.25 mm 2-pin JST cable (`+ Red / VBAT`, `- Black / GND`), while USB-C (`USB1`), `SW1`, `SW2` (`GPIO 8`), AMOLED (`GPIO 9`), and `TP4054` stay on-board. Wrote up the module layout in `docs/ARCHITECTURE.md`, added an MIT `LICENSE`, and wired `.github/workflows/build.yml` (sparse-cloning Makerfabs' `Arduino_GFX-1.3.7` fork before `pio run`). Will print the shell, test real board/battery fit, and flash firmware once grant hardware arrives.
+
+![ColdType off-board battery wiring diagram](docs/img/wiring_diagram.svg)
 
 **Total time spent: 3.6h**

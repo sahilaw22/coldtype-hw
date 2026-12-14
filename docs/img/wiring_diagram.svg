@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 515" font-family="'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif">
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#E7E5E4" stroke-width="0.7"/>
+    </pattern>
+  </defs>
+  <rect width="920" height="515" fill="#FAF9F5"/>
+  <rect width="920" height="515" fill="url(#grid)"/>
+
+  <!-- Header -->
+  <text x="40" y="42" fill="#18181B" font-size="21" font-weight="700">ColdType Wiring Sketch</text>
+  <text x="40" y="64" fill="#52525B" font-size="13">Off-board connection: 3.7 V LiPo -> 1.25 mm JST (J4) | No custom PCB required</text>
+
+  <!-- ================= 1. 3.7V LIPO POUCH SKETCH (TOP LEFT) ================= -->
+  <g transform="translate(48,132)">
+    <rect x="0" y="18" width="128" height="148" rx="8" fill="#E4E4E7" stroke="#18181B" stroke-width="2.2"/>
+    <rect x="4" y="8" width="120" height="24" rx="4" fill="#FDE68A" stroke="#18181B" stroke-width="1.8"/>
+    <text x="64" y="24" fill="#78350F" font-size="11" font-weight="700" text-anchor="middle">Protection PCB</text>
+    <text x="64" y="76" fill="#18181B" font-size="15" font-weight="700" text-anchor="middle">3.7 V LiPo</text>
+    <text x="64" y="98" fill="#3F3F46" font-size="12.5" text-anchor="middle">150-250 mAh</text>
+    <text x="64" y="119" fill="#52525B" font-size="11.5" text-anchor="middle">19.8 x 26.0 x 3.8 mm</text>
+    <text x="64" y="148" fill="#047857" font-size="11" font-weight="600" text-anchor="middle">Fits bottom pocket</text>
+  </g>
+
+  <!-- Wire paths from Protection PCB to JST 1.25mm Plug -> J4 -->
+  <!-- Red wire (+) -->
+  <path d="M 172 146 C 228 146, 232 204, 290 204" fill="none" stroke="#DC2626" stroke-width="3.2" stroke-linecap="round"/>
+  <text x="236" y="138" fill="#B91C1C" font-size="12" font-weight="700" text-anchor="middle">+ Red (VBAT)</text>
+
+  <!-- Black wire (-) -->
+  <path d="M 172 162 C 214 162, 222 230, 290 230" fill="none" stroke="#18181B" stroke-width="3.2" stroke-linecap="round"/>
+  <text x="228" y="252" fill="#18181B" font-size="12" font-weight="700" text-anchor="middle">- Black (GND)</text>
+
+  <!-- 1.25mm 2-pin JST Plug body -->
+  <g transform="translate(290,192)">
+    <rect width="38" height="48" rx="4" fill="#FFFFFF" stroke="#18181B" stroke-width="2"/>
+    <line x1="20" y1="0" x2="20" y2="48" stroke="#D4D4D8" stroke-width="1.2"/>
+    <circle cx="29" cy="12" r="3.5" fill="#DC2626"/>
+    <circle cx="29" cy="36" r="3.5" fill="#18181B"/>
+    <text x="19" y="-10" fill="#3F3F46" font-size="11.5" font-weight="600" text-anchor="middle">1.25mm JST</text>
+  </g>
+  <!-- Plug pins mating into J4 -->
+  <line x1="328" y1="204" x2="380" y2="204" stroke="#DC2626" stroke-width="3"/>
+  <line x1="328" y1="228" x2="380" y2="228" stroke="#18181B" stroke-width="3"/>
+
+  <!-- ================= 2. USB-C PLUG SKETCH (BOTTOM LEFT) ================= -->
+  <g transform="translate(56,362)">
+    <path d="M 0 58 L 96 58" fill="none" stroke="#3F3F46" stroke-width="7" stroke-linecap="round"/>
+    <rect x="96" y="42" width="54" height="32" rx="4" fill="#FFFFFF" stroke="#18181B" stroke-width="2"/>
+    <rect x="150" y="47" width="22" height="22" rx="2" fill="#D4D4D8" stroke="#18181B" stroke-width="1.8"/>
+    <text x="88" y="28" fill="#18181B" font-size="13.5" font-weight="700" text-anchor="middle">USB-C Data Cable</text>
+    <text x="88" y="96" fill="#52525B" font-size="11.5" text-anchor="middle">5 V Charge + Flash + USB HID</text>
+  </g>
+  <path d="M 230 420 L 478 420 L 478 400" fill="none" stroke="#52525B" stroke-width="2" stroke-dasharray="6 4"/>
+  <polygon points="473,402 478,392 483,402" fill="#52525B"/>
+
+  <!-- ================= 3. MATOUCH ESP32-S3 BOARD + CASE OUTLINE ================= -->
+  <rect x="364" y="108" width="286" height="304" rx="26" fill="none" stroke="#10B981" stroke-width="1.8" stroke-dasharray="7 5"/>
+  <text x="507" y="98" fill="#047857" font-size="12" font-weight="700" text-anchor="middle">PLA Enclosure: 45.5 x 58.5 x 17.0 mm (4x M2x8mm screws)</text>
+
+  <!-- MaTouch PCB -->
+  <rect x="384" y="128" width="246" height="260" rx="14" fill="#FFFFFF" stroke="#18181B" stroke-width="2.4"/>
+
+  <!-- J4 socket on left PCB edge (completely clear of display) -->
+  <rect x="378" y="190" width="24" height="52" rx="3" fill="#F4F4F5" stroke="#18181B" stroke-width="2"/>
+  <text x="394" y="182" fill="#18181B" font-size="11.5" font-weight="700" text-anchor="start">J4</text>
+  <text x="410" y="209" fill="#B91C1C" font-size="11" font-weight="700">+ VBAT</text>
+  <text x="410" y="232" fill="#18181B" font-size="11" font-weight="700">- GND</text>
+
+  <!-- 1.8" AMOLED Display bezel shifted right cleanly past J4 labels -->
+  <rect x="458" y="144" width="154" height="196" rx="14" fill="#09090B" stroke="#18181B" stroke-width="2"/>
+  <circle cx="535" cy="218" r="11" fill="#10B981"/>
+  <path d="M 531 225 L 539 225 L 542 242 L 528 242 Z" fill="#10B981"/>
+  <text x="535" y="268" fill="#FFFFFF" font-size="12" font-weight="700" text-anchor="middle" letter-spacing="0.8">COLDTYPE</text>
+  <text x="535" y="320" fill="#A1A1AA" font-size="10.5" text-anchor="middle">1.8" 368x448 AMOLED</text>
+
+  <!-- TP4054 + ESP32 note at bottom of PCB -->
+  <text x="524" y="364" fill="#3F3F46" font-size="11" font-weight="600" text-anchor="middle">ESP32-S3-R8 + TP4054 + FT3168</text>
+
+  <!-- USB-C Socket on bottom PCB edge -->
+  <rect x="462" y="382" width="32" height="12" rx="4" fill="#D4D4D8" stroke="#18181B" stroke-width="2"/>
+  <text x="506" y="405" fill="#18181B" font-size="11" font-weight="700">USB1</text>
+
+  <!-- Onboard Switches on right edge of PCB -->
+  <rect x="626" y="192" width="14" height="28" rx="3" fill="#10B981" stroke="#18181B" stroke-width="1.8"/>
+  <rect x="626" y="282" width="14" height="36" rx="3" fill="#E4E4E7" stroke="#18181B" stroke-width="1.8"/>
+  <rect x="630" y="290" width="12" height="14" rx="2" fill="#18181B"/>
+
+  <!-- ================= 4. RIGHT ANNOTATIONS (CLEAR CALLOUTS) ================= -->
+  <line x1="642" y1="206" x2="690" y2="186" stroke="#18181B" stroke-width="1.6"/>
+  <circle cx="642" cy="206" r="3" fill="#10B981"/>
+  <text x="698" y="180" fill="#18181B" font-size="13.5" font-weight="700">SW2 User Key (GPIO 8)</text>
+  <text x="698" y="198" fill="#52525B" font-size="11.5">Pressed by key_button.stl</text>
+
+  <line x1="642" y1="300" x2="690" y2="290" stroke="#18181B" stroke-width="1.6"/>
+  <circle cx="642" cy="300" r="3" fill="#18181B"/>
+  <text x="698" y="284" fill="#18181B" font-size="13.5" font-weight="700">SW1 Power Slide (VBAT)</text>
+  <text x="698" y="302" fill="#52525B" font-size="11.5">Moved by power_switch.stl</text>
+
+  <g transform="translate(698,340)">
+    <rect width="192" height="68" rx="8" fill="#FFFFFF" stroke="#18181B" stroke-width="1.8" stroke-dasharray="4 3"/>
+    <text x="14" y="25" fill="#18181B" font-size="13.5" font-weight="700">HID Typing Outputs</text>
+    <text x="14" y="44" fill="#3F3F46" font-size="12">USB-C -> PC / Mac</text>
+    <text x="14" y="60" fill="#047857" font-size="12" font-weight="600">BLE 5.0 -> Phone / Tablet</text>
+  </g>
+  <line x1="630" y1="364" x2="698" y2="374" stroke="#52525B" stroke-width="1.6" stroke-dasharray="5 3"/>
+
+  <!-- Footer safety note -->
+  <text x="40" y="484" fill="#52525B" font-size="12.5">Note: Always verify red (+ VBAT) and black (- GND) orientation on J4 against the V1.0 schematic before plugging in the battery.</text>
+</svg>

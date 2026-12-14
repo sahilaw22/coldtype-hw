@@ -1,0 +1,50 @@
+name: Build
+
+on:
+  push:
+    paths:
+      - "firmware/**"
+      - ".github/workflows/build.yml"
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Cache PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            firmware/.pio
+          key: ${{ runner.os }}-pio-${{ hashFiles('firmware/platformio.ini') }}
+          restore-keys: |
+            ${{ runner.os }}-pio-
+
+      - name: Install PlatformIO
+        run: python -m pip install --upgrade pip platformio
+
+      - name: Install Makerfabs Arduino_GFX fork
+        run: |
+          GFX_DIR="firmware/.pio/libdeps/matouch_esp32s3/Arduino_GFX"
+          if [ ! -d "$GFX_DIR" ]; then
+            git clone --depth 1 --filter=blob:none --sparse \
+              https://github.com/Makerfabs/MaTouch-ESP32-S3-AMOLED-with-Touch-1.8-FT3168.git /tmp/matouch
+            git -C /tmp/matouch sparse-checkout set "LVGL project/libraries/Arduino_GFX-1.3.7"
+            mkdir -p "$(dirname "$GFX_DIR")"
+            cp -r "/tmp/matouch/LVGL project/libraries/Arduino_GFX-1.3.7" "$GFX_DIR"
+            rm -rf /tmp/matouch
+          fi
+
+      - name: Build ColdType firmware
+        working-directory: firmware
+        run: pio run

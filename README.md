@@ -13,14 +13,44 @@
   <img src="https://img.shields.io/badge/MCU-ESP32--S3--R8-10B981?logo=espressif&logoColor=white" alt="ESP32-S3" />
   <img src="https://img.shields.io/badge/Build-PlatformIO-F5822A?logo=platformio&logoColor=white" alt="PlatformIO" />
   <img src="https://img.shields.io/badge/Language-C%2B%2B-00599C?logo=cplusplus&logoColor=white" alt="C++" />
+  <a href="https://github.com/sahilaw22/coldtype-hw/actions/workflows/build.yml"><img src="https://github.com/sahilaw22/coldtype-hw/actions/workflows/build.yml/badge.svg" alt="Build CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-10B981" alt="MIT License" /></a>
+  <a href="#code-layout"><img src="https://img.shields.io/badge/Vault-30%2C000%20entries-181B20" alt="Vault capacity" /></a>
 </p>
 
-> **ColdType** is an offline, AES-256 hardware password manager for the Makerfabs MaTouch ESP32-S3 1.8" AMOLED board. Pick an entry on the screen and it types your credentials over **USB-C HID** or **Bluetooth LE HID** without host software, browser extensions, or a cloud account. *(WIP: firmware, 3D enclosure CAD/STLs, and BOM are complete; CI build check, wiring docs, and on-board hardware tests are next.)*
+> **ColdType** is an offline hardware password manager for the Makerfabs MaTouch ESP32-S3 1.8" AMOLED board. Unlock it with a PIN, tap an entry, and it types straight into your computer or phone over **USB-C** or **Bluetooth** like a real keyboard. No host app, no browser plugin, no cloud sync. *(Firmware already builds cleanly under PlatformIO and GitHub Actions CI, and the 3D shell, wiring diagram, and BOM are ready; real-board bring-up and test prints start once parts arrive.)*
 
 <p align="center">
   <img src="docs/svg/showcase.svg" alt="ColdType on-device UI preview: Lock, Vault, and Detail screens" width="100%" />
   <br /><sub><i>Mockups of the Lock, Vault, and Detail screens on the 368 × 448 AMOLED</i></sub>
 </p>
+
+---
+
+## How it compares
+
+| | **ColdType** | Cloud manager | Browser autofill |
+|---|:---:|:---:|:---:|
+| Where secrets live | On-device flash (`AES-256-GCM`) | Remote server | Browser profile |
+| Needs an account | No | Yes | Yes |
+| Needs host software | No | Yes | Yes |
+| Works on any OS over HID | Yes | No | No |
+| Usable fully offline | Yes | No | No |
+| Open firmware + case CAD | Yes | No | No |
+
+---
+
+## What it does
+
+- **USB-C & BLE keyboard typing:** Shows up as a standard HID keyboard over USB-C (`TinyUSB`) and Bluetooth LE (`NimBLE`), and both can stay active together.
+- **Encrypted flash vault:** Derives a 256-bit key from your PIN (`PBKDF2-HMAC-SHA256`, `10,000` rounds) and encrypts every record in `/db.bin` with `AES-256-GCM`.
+- **Fast PSRAM scrolling:** Keeps a compact `64 B` index per entry in `8 MB` OPI PSRAM (up to `30,000` entries) so searching and scrolling never hit flash.
+- **Persistent PIN lockout:** Failed PINs trigger `30 s -> 60 s -> 2 m -> 5 m` delays saved in NVS so unplugging does not clear the timer.
+- **BLE approval gate:** A paired phone or laptop cannot receive keystrokes until you unlock ColdType and tap `Accept` (or `Reject` / `Block 5 Min`).
+- **One-tap Auto-Login & field typing:** Tap Username, Password (first tap reveals, second tap types), URL, or run `Auto-Login` (`username -> Tab -> password -> Enter`).
+- **6x5 touch keyboard & hardware TRNG:** Add or search entries on screen using a 4-layer 6-column keyboard with word suggestions, or generate random passwords from `esp_random()`.
+- **Local Wi-Fi import/export portal:** Spin up a temporary 1-client `ColdType-Setup` SoftAP protected by a fresh TRNG Wi-Fi password and 6-digit gate code to load Chrome/CSV exports from a browser.
+- **Small quality-of-life touches:** Long-press Home tiles to drag-reorder them (saved in NVS) and flip `Android @ Fix` in Settings if `@` types as `"` on UK/Android layouts.
 
 ---
 
@@ -43,6 +73,15 @@ flowchart LR
 
 ---
 
+## Using it
+
+1. Tap the Lock screen (or swipe up) and enter your PIN (starts at `1234`, change it in **Settings -> Change PIN**).
+2. Open **Passwords**, filter with the 6x5 keyboard or favorites chip, and tap an entry.
+3. For **USB-C**, just plug ColdType into a data port and tap any field or **Auto-Login**. For **Bluetooth**, turn on **Bluetooth HID** in Settings, pair `ColdType` from your phone or PC, unlock the screen, and tap **Accept** on the prompt.
+4. Passwords stay masked until tapped once, then type on the second tap. Enable **Settings -> Android @ Fix** if your phone swaps `@` and `"`.
+
+---
+
 ## Hardware Target
 
 | Subsystem | MaTouch ESP32-S3 1.8" AMOLED (FT3168) |
@@ -56,9 +95,9 @@ flowchart LR
 
 ## Enclosure & BOM
 
-- **Outer shell:** `45.5 × 58.5 × 17.0 mm` split PLA enclosure (`10.0 mm` bezel top, `7.0 mm` base) secured by `4× M2 × 8 mm` countersunk screws from underneath.
-- **Internal clearances:** `43.5 × 47.45 × 3.8 mm` mid-frame board mount, `26.8 × 40.3 × 6.0 mm` lower LiPo pocket, plus printed `SW1` power slider and `SW2` user button actuators.
-- **Print volume & BOM:** `5` STL parts in [cad/stl/](cad/stl/) plus full assembly [coldtype_case.step](cad/coldtype_case.step) (`17.96 cm³` / ~25 g PLA at `0.2 mm` layer height). Total cost in [bom.csv](bom.csv) is **`$46.55 USD`** including shipping.
+- **Outer shell:** `45.5 × 58.5 × 17.0 mm` split PLA enclosure (`10.0 mm` bezel top, `7.0 mm` base) held together by `4× M2 × 8 mm` countersunk screws from the bottom.
+- **Fit & buttons:** `43.5 × 47.45 × 3.8 mm` mid-frame board mount, `26.8 × 40.3 × 6.0 mm` lower pocket for a `150-250 mAh` LiPo, plus printed `SW1` slider and `SW2` button actuators.
+- **Print & BOM:** `5` STL parts in [cad/stl/](cad/stl/) plus full STEP assembly [coldtype_case.step](cad/coldtype_case.step) (`17.96 cm³` / ~25 g PLA at `0.2 mm` layer height). Total BOM cost in [bom.csv](bom.csv) is **`$46.55 USD`** with shipping.
 
 <p align="center">
   <img src="docs/img/model_render.png" alt="ColdType 3D enclosure render and dimensions" width="49%" />
@@ -67,11 +106,52 @@ flowchart LR
 
 ---
 
+## Wiring & Architecture
+
+Only the `3.7 V` LiPo is wired off-board (`1.25 mm` 2-pin JST into `J4`, routed past `SW1` on `+ VBAT` and `- GND`). Everything else (`1.8"` AMOLED, `FT3168` touch, `USB1`, `SW2` on `GPIO 8`, and `TP4054` charger) sits directly on the MaTouch PCB.
+
+<p align="center">
+  <img src="docs/img/wiring_diagram.svg" alt="ColdType off-board 3.7 V LiPo wiring diagram" width="100%" />
+</p>
+
+- Architecture notes: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Board pinout schematic: [docs/img/schematic.png](docs/img/schematic.png)
+- Build log: [JOURNAL.md](JOURNAL.md)
+
+---
+
+## Under the hood
+
+### Separating USB and BLE HID
+`USBHIDKeyboard.h` (TinyUSB) and `BleKeyboard.h` (NimBLE) define the same `KEY_*` macros and `KeyReport` struct, so including both in one file breaks compilation. Keeping [hid_usb.cpp](firmware/src/hid/hid_usb.cpp) and [hid_ble.cpp](firmware/src/hid/hid_ble.cpp) as separate translation units behind [hid_bridge.h](firmware/src/hid/hid_bridge.h) lets both link together cleanly. On BLE, `bleConnectGate()` keeps typing disabled until you approve the peer on screen:
+
+```mermaid
+sequenceDiagram
+    participant Host
+    participant ColdType
+    participant User
+    Host->>ColdType: BLE connect
+    Note over ColdType: Typing stays blocked
+    ColdType->>User: Show peer MAC (after PIN unlock)
+    User-->>ColdType: Accept / Reject / Block 5 Min
+    Note over ColdType: Only Accept enables HID reports
+    ColdType->>Host: Type requested field
+```
+
+### Vault layout & Wi-Fi radio sharing
+`/db.bin` starts with a `32`-byte `CTV1` header (`16`-byte TRNG salt included), followed by `284`-byte `EncryptedRecord` blocks (`12 B` IV + `256 B` `PassRecord` ciphertext + `16 B` GCM tag). Locking the screen calls `mbedtls_platform_zeroize` on the derived AES key, record buffers, and PSRAM index. When you open the Wi-Fi portal, `wifiPortalStart()` temporarily turns off BLE (`hidBleEnd()`) and caps TX power at `WIFI_POWER_8_5dBm` so a small LiPo pack will not brown out, then restarts BLE on exit or after 3 minutes idle.
+
+### Security notes
+- `/db.bin` stays encrypted at rest with AES-256-GCM keyed from your PIN, brute-force lockouts (`pinf`) survive reboots in NVS, and SoftAP imports go through `ffat_store` without writing plaintext to flash.
+- Hardware Flash Encryption and Secure Boot v2 eFuses are not burned yet, and real board flash/HID tests are still waiting on physical parts, so treat this as a hobbyist hardware build and change the default `1234` PIN immediately.
+
+---
+
 ## Quick Start (PlatformIO)
 
-1. Pin **ESP32 Arduino core `2.0.16`** (`espressif32@6.7.0` in [platformio.ini](firmware/platformio.ini)) and install Makerfabs' `Arduino_GFX-1.3.7` fork from `MaTouch-ESP32-S3-AMOLED-with-Touch-1.8-FT3168` into `.pio/libdeps/matouch_esp32s3/Arduino_GFX`.
-2. `build_flags` passes `-I include` so `Arduino_TFT.cpp`'s `#include "pin_config.h"` resolves directly to [pin_config.h](firmware/include/pin_config.h). `extra_scripts = pre:scripts/patch_ble_lib.py` automatically enables `USE_NIMBLE` and Just-Works bonding inside `ESP32 BLE Keyboard`.
-3. Build from `firmware/`:
+1. Pin **ESP32 Arduino core `2.0.16`** (`espressif32@6.7.0` in [platformio.ini](firmware/platformio.ini)) and drop Makerfabs' `Arduino_GFX-1.3.7` fork from `MaTouch-ESP32-S3-AMOLED-with-Touch-1.8-FT3168` into `.pio/libdeps/matouch_esp32s3/Arduino_GFX`.
+2. `build_flags` includes `-I include` so `Arduino_TFT.cpp`'s `#include "pin_config.h"` picks up [pin_config.h](firmware/include/pin_config.h), and `extra_scripts = pre:scripts/patch_ble_lib.py` enables `USE_NIMBLE` and Just-Works bonding inside `ESP32 BLE Keyboard` automatically.
+3. Build from `firmware/` (same setup [.github/workflows/build.yml](.github/workflows/build.yml) runs in CI):
 
 ```powershell
 pio run
@@ -81,13 +161,7 @@ pio run
 
 ## Code layout
 
-- **PSRAM double-buffered UI:** `gfx_engine` draws `#000000` / `#0E1013` / `#10B981` frames into an `Arduino_Canvas` in OPI PSRAM and flushes complete frames over QSPI to the SH8601 panel.
-- **Debounced capacitive touch:** `touch_sm` bounds-checks reads (`368 × 448`), filters single-poll spikes with a 2-poll debounce, and pulses `TP_RST` after 25 consecutive I2C NACKs.
-- **AES-256-GCM vault & PSRAM index:** `aes_vault` derives a 256-bit key from the PIN via PBKDF2-HMAC-SHA256 (`10,000` rounds, 16-byte TRNG salt) and encrypts `256`-byte `PassRecord` entries in `/db.bin` (`284 B` with IV + GCM tag). On unlock, `ffat_store` loads `64`-byte `ListItem` entries into OPI PSRAM (`~1.9 MB` for `30,000` entries); locking zeroes both key and index.
-- **Persistent PIN backoff:** Failed attempts increment `pinf` in NVS (`30s -> 60s -> 2m -> 5m`) and re-arm the lockout timer across power cycles.
-- **Isolated dual HID & pairing gate:** `hid_usb.cpp` (TinyUSB) and `hid_ble.cpp` (NimBLE 1.4.3) compile separately behind `extern "C"` [hid_bridge.h](firmware/src/hid/hid_bridge.h) so `KEY_*` macros never collide. BLE types nothing until accepted on-device via `bleConnectGate()`, and trusted bonded hosts save to NVS (`SavedDevice`).
-- **Vault UI, 6x5 keyboard & TRNG:** All core screens share `gfx_engine` and a 4-layer 6-column on-screen keyboard with prefix autocomplete (`keyboard.cpp`). Home tiles reorder on long-press (saved to NVS), `screen_list` keeps query/favorite/scroll state across `Detail` back navigation, `screen_generator` pulls hardware randomness from `esp_random()`, and `screen_change_pin` + PIN-gated Factory Reset keep NVS and `/db.bin` in sync.
-- **Captive Wi-Fi import/export portal:** `wifi_portal` spins up an isolated 1-client SoftAP (`ColdType-Setup`) with a fresh TRNG WPA2 password and 6-digit gate code, pauses BLE while active so 2.4 GHz TX stays within battery headroom (`8.5 dBm`), serves `PORTAL_HTML` from flash, and routes Chrome/custom CSV import, edit, delete, and export through `ffat_store` so `/db.bin` stays AES-256-GCM encrypted.
+Custom double-buffered QSPI AMOLED rendering (`Arduino_Canvas` in PSRAM), debounced `FT3168` gestures, AES-256-GCM flash storage, USB-C/BLE HID modules, and SoftAP import portal:
 
 | File | What it does |
 |---|---|
@@ -121,3 +195,9 @@ pio run
 | [wifi_portal.h](firmware/src/portal/wifi_portal.h) | Public SoftAP lifecycle, status accessors, and idle-timeout loop interface |
 | [wifi_portal.cpp](firmware/src/portal/wifi_portal.cpp) | Captive DNS + HTTP endpoints backed by decrypted `ffat_store` helpers |
 | [main.cpp](firmware/src/main.cpp) | `pushNav` / `popNav` / `popToLock`, BLE gate, HID routing, NVS lockout |
+
+---
+
+## License
+
+[MIT](LICENSE)
